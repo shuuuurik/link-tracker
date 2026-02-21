@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: bot
+  config:
+    import: optional:file:.env[.properties]
 
 app:
   telegram:
