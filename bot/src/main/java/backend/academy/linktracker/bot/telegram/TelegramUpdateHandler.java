@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.telegram;
 
 import backend.academy.linktracker.bot.command.CommandDispatcher;
+import backend.academy.linktracker.bot.dto.LinkUpdate;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
@@ -30,6 +31,14 @@ public class TelegramUpdateHandler {
                     .addKeyValue("errorCode", response.errorCode())
                     .addKeyValue("description", response.description())
                     .log("Failed to send message");
+        }
+    }
+
+    public void sendLinkUpdate(LinkUpdate update) {
+        for (long chatId : update.tgChatIds()) {
+            String text = "Обновление по ссылке: " + update.url()
+                    + (update.description() != null ? System.lineSeparator() + update.description() : "");
+            telegramBot.execute(new SendMessage(chatId, text));
         }
     }
 }
