@@ -1,0 +1,10 @@
+app:
+  stackoverflow:
+    key: test-key
+    access-token: test-token
+  github:
+    token: test-token
+  bot:
+    base-url: http://localhost:9999
+  scheduler:
+    interval: 1h
