@@ -13,5 +13,8 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 
 ```
 TELEGRAM_BOT_TOKEN=<ваш токен бота>
+GITHUB_TOKEN=<ваш токен>
+STACKOVERFLOW_KEY=<ваш ключ>
+STACKOVERFLOW_ACCESS_KEY=<ваш ключ>
 ```
 
