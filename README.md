@@ -18,3 +18,12 @@ STACKOVERFLOW_KEY=<ваш ключ>
 STACKOVERFLOW_ACCESS_KEY=<ваш ключ>
 ```
 
+## Запуск E2E тестов
+
+```bash
+mvn package -DskipTests
+docker build -t link-tracker/bot:test ./bot
+docker build -t link-tracker/scrapper:test ./scrapper
+mvn verify
+```
+

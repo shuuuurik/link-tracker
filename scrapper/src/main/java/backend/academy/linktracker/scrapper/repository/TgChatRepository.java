@@ -1,7 +1,5 @@
 package backend.academy.linktracker.scrapper.repository;
 
-import java.util.Set;
-
 /** Репозиторий для управления зарегистрированными Telegram-чатами */
 public interface TgChatRepository {
     /** Сохраняет новый чат */
@@ -12,7 +10,4 @@ public interface TgChatRepository {
 
     /** Удаляет чат */
     void delete(long chatId);
-
-    /** Возвращает идентификаторы всех зарегистрированных чатов */
-    Set<Long> findAll();
 }

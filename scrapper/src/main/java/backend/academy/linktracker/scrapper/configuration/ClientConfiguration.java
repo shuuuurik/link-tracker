@@ -17,7 +17,7 @@ public class ClientConfiguration {
     @Bean
     public GitHubClient gitHubClient(GithubProperties properties) {
         RestClient restClient = RestClient.builder()
-                .baseUrl("https://api.github.com")
+                .baseUrl(properties.getUrl())
                 .defaultHeader("Accept", "application/vnd.github+json")
                 .defaultHeader("Authorization", "Bearer " + properties.getToken())
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
@@ -31,7 +31,7 @@ public class ClientConfiguration {
     @Bean
     public StackOverflowClient stackOverflowClient(StackoverflowProperties properties) {
         RestClient restClient = RestClient.builder()
-                .baseUrl("https://api.stackexchange.com/2.3")
+                .baseUrl(properties.getUrl())
                 .defaultUriVariables(Map.of(
                         "site", "stackoverflow",
                         "key", properties.getKey(),

@@ -9,9 +9,11 @@ spring:
 
 app:
   stackoverflow:
+    url: https://api.stackexchange.com/2.3
     key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
   github:
+    url: https://api.github.com
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
   bot:
     base-url: http://localhost:8080
