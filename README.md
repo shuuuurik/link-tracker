@@ -24,6 +24,6 @@ STACKOVERFLOW_ACCESS_KEY=<ваш ключ>
 mvn package -DskipTests
 docker build -t link-tracker/bot:test ./bot
 docker build -t link-tracker/scrapper:test ./scrapper
-mvn verify
+mvn verify -De2e.enabled=true
 ```
 

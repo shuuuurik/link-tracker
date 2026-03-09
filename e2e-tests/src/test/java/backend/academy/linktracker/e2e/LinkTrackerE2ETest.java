@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -33,6 +34,7 @@ import org.wiremock.integrations.testcontainers.WireMockContainer;
  * </pre>
  */
 @Testcontainers
+@EnabledIfSystemProperty(named = "e2e.enabled", matches = "true")
 public class LinkTrackerE2ETest {
 
     static final Network NETWORK = Network.newNetwork();
