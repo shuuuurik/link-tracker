@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.repository.InMemorySubscriptionRepository;
-import backend.academy.linktracker.scrapper.repository.InMemoryTgChatRepository;
+import backend.academy.linktracker.scrapper.repository.inmemory.InMemorySubscriptionRepository;
+import backend.academy.linktracker.scrapper.repository.inmemory.InMemoryTgChatRepository;
+import backend.academy.linktracker.scrapper.repository.inmemory.InMemoryTrackedUrlRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,14 +21,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.wiremock.spring.EnableWireMock;
 
 /** Интеграционные тесты HTTP-слоя в Scrapper сервисе */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, TestJacksonConfig.class})
 @ActiveProfiles("test")
-@EnableWireMock
 public class ScrapperApiIntegrationTest {
 
     @Autowired
@@ -43,13 +42,13 @@ public class ScrapperApiIntegrationTest {
     InMemorySubscriptionRepository subscriptionRepository;
 
     @Autowired
-    InMemorySubscriptionRepository linkRepository;
+    InMemoryTrackedUrlRepository trackedUrlRepository;
 
     @BeforeEach
     void setUp() {
         chatRepository.clear();
         subscriptionRepository.clear();
-        linkRepository.clear();
+        trackedUrlRepository.clear();
     }
 
     // Тест 3.1: Добавление и получение ссылки

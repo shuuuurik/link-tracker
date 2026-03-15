@@ -1,5 +1,6 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.repository.inmemory;
 
+import backend.academy.linktracker.scrapper.repository.TgChatRepository;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Repository;

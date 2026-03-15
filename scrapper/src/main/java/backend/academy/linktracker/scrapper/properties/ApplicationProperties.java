@@ -40,4 +40,6 @@ public class ApplicationProperties {
         @URL
         private String baseUrl;
     }
+
+    private AccessType accessType;
 }
