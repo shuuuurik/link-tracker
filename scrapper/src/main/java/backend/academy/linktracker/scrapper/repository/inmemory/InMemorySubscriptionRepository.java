@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.repository.inmemory;
 
-import backend.academy.linktracker.scrapper.entity.Subscription;
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.Subscription;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.util.Collections;
 import java.util.List;

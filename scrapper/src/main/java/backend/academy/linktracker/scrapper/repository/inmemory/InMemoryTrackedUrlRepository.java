@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.repository.inmemory;
 
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;

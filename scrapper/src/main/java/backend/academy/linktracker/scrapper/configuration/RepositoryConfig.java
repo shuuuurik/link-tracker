@@ -3,6 +3,12 @@ package backend.academy.linktracker.scrapper.configuration;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TgChatRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
+import backend.academy.linktracker.scrapper.repository.orm.OrmSubscriptionRepository;
+import backend.academy.linktracker.scrapper.repository.orm.OrmTgChatRepository;
+import backend.academy.linktracker.scrapper.repository.orm.OrmTrackedUrlRepository;
+import backend.academy.linktracker.scrapper.repository.orm.jpa.ChatJpaRepository;
+import backend.academy.linktracker.scrapper.repository.orm.jpa.LinkJpaRepository;
+import backend.academy.linktracker.scrapper.repository.orm.jpa.SubscriptionJpaRepository;
 import backend.academy.linktracker.scrapper.repository.sql.SqlSubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.sql.SqlTgChatRepository;
 import backend.academy.linktracker.scrapper.repository.sql.SqlTrackedUrlRepository;
@@ -22,14 +28,33 @@ public class RepositoryConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "app.access-type", havingValue = "ORM")
+    public TgChatRepository ormTgChatRepository(ChatJpaRepository chatJpaRepo) {
+        return new OrmTgChatRepository(chatJpaRepo);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "app.access-type", havingValue = "SQL")
     public TrackedUrlRepository sqlTrackedUrlRepository(JdbcClient jdbcClient) {
         return new SqlTrackedUrlRepository(jdbcClient);
     }
 
     @Bean
+    @ConditionalOnProperty(name = "app.access-type", havingValue = "ORM")
+    public TrackedUrlRepository ormTrackedUrlRepository(LinkJpaRepository linkJpaRepo) {
+        return new OrmTrackedUrlRepository(linkJpaRepo);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "app.access-type", havingValue = "SQL")
     public SubscriptionRepository sqlSubscriptionRepository(JdbcClient jdbcClient, JdbcTemplate jdbcTemplate) {
         return new SqlSubscriptionRepository(jdbcClient, jdbcTemplate);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.access-type", havingValue = "ORM")
+    public SubscriptionRepository ormSubscriptionRepository(
+            SubscriptionJpaRepository subscriptionJpaRepo, LinkJpaRepository linkJpaRepo) {
+        return new OrmSubscriptionRepository(subscriptionJpaRepo, linkJpaRepo);
     }
 }
