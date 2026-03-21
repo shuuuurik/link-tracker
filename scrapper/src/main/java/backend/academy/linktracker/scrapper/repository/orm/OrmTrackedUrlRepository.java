@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -20,6 +22,18 @@ public class OrmTrackedUrlRepository implements TrackedUrlRepository {
     @Transactional(readOnly = true)
     public List<String> findAllUrls() {
         return linkJpaRepo.findAllUrls();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> findAllUrlsPaged(int limit, int offset) {
+        Pageable pageable = PageRequest.of(offset / limit, limit);
+        return linkJpaRepo.findAllUrlsPaged(pageable);
+    }
+
+    @Override
+    public long countAllUrls() {
+        return linkJpaRepo.count();
     }
 
     @Override

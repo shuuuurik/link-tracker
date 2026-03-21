@@ -31,6 +31,23 @@ public class SqlTrackedUrlRepository implements TrackedUrlRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public List<String> findAllUrlsPaged(int limit, int offset) {
+        return jdbcClient
+                .sql("SELECT url FROM links ORDER BY id LIMIT :limit OFFSET :offset")
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(String.class)
+                .list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countAllUrls() {
+        return jdbcClient.sql("SELECT COUNT(*) FROM links").query(Long.class).single();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<TrackedUrl> findByUrl(String url) {
         return jdbcClient
                 .sql("SELECT id, url, last_updated_at FROM links WHERE url = :url")

@@ -40,6 +40,8 @@ import org.springframework.web.client.RestClientException;
 @EnableScheduling
 public class LinkUpdateScheduler {
 
+    private static final int BATCH_SIZE = 100;
+
     private final SubscriptionRepository subscriptionRepository;
     private final TrackedUrlRepository trackedUrlRepository;
     private final GitHubClient gitHubClient;
@@ -51,20 +53,29 @@ public class LinkUpdateScheduler {
     public void checkUpdates() {
         log.atInfo().log("Starting scheduled link update check");
 
-        for (String url : trackedUrlRepository.findAllUrls()) {
-            try {
-                checkUrl(url);
-            } catch (RestClientException e) {
-                log.atWarn()
-                        .addKeyValue("url", url)
-                        .addKeyValue("error", e.getMessage())
-                        .log("External API call failed, skipping url");
-            } catch (Exception e) {
-                log.atError()
-                        .addKeyValue("url", url)
-                        .addKeyValue("error", e.getMessage())
-                        .log("Unexpected error while checking url");
+        long total = trackedUrlRepository.countAllUrls();
+        int offset = 0;
+
+        while (offset < total) {
+            List<String> batch = trackedUrlRepository.findAllUrlsPaged(BATCH_SIZE, offset);
+            if (batch.isEmpty()) break;
+            for (String url : batch) {
+                try {
+                    checkUrl(url);
+                } catch (RestClientException e) {
+                    log.atWarn()
+                            .addKeyValue("url", url)
+                            .addKeyValue("error", e.getMessage())
+                            .log("External API call failed, skipping url");
+                } catch (Exception e) {
+                    log.atError()
+                            .addKeyValue("url", url)
+                            .addKeyValue("error", e.getMessage())
+                            .log("Unexpected error while checking url");
+                }
             }
+
+            offset += BATCH_SIZE;
         }
 
         log.atInfo().log("Scheduled link update check finished");
