@@ -44,7 +44,7 @@ public class LinkTrackerE2ETest {
             .withNetwork(NETWORK)
             .withNetworkAliases("wiremock");
 
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine")
             .withNetwork(NETWORK)
             .withNetworkAliases("postgres")
             .withDatabaseName("scrapper")
@@ -56,7 +56,7 @@ public class LinkTrackerE2ETest {
      * Telegram API заменяем на WireMock - Bot будет слать sendMessage туда
      */
     @SuppressWarnings("resource")
-    static final GenericContainer<?> BOT = new GenericContainer<>("link-tracker/bot:test")
+    static final GenericContainer<?> BOT = new GenericContainer<>("link-tracker/bot:latest")
             .withNetwork(NETWORK)
             .withNetworkAliases("bot")
             .withExposedPorts(8080)
@@ -71,7 +71,7 @@ public class LinkTrackerE2ETest {
      * Уведомления отправляет в Bot-контейнер.
      */
     @SuppressWarnings("resource")
-    static final GenericContainer<?> SCRAPPER = new GenericContainer<>("link-tracker/scrapper:test")
+    static final GenericContainer<?> SCRAPPER = new GenericContainer<>("link-tracker/scrapper:latest")
             .withNetwork(NETWORK)
             .withNetworkAliases("scrapper")
             .withExposedPorts(8081)

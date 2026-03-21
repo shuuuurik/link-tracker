@@ -21,9 +21,8 @@ STACKOVERFLOW_ACCESS_KEY=<ваш ключ>
 ## Запуск E2E тестов
 
 ```bash
-mvn package -DskipTests
-docker build -t link-tracker/bot:test ./bot
-docker build -t link-tracker/scrapper:test ./scrapper
+docker build -t link-tracker/scrapper -f scrapper/Dockerfile .
+docker build -t link-tracker/bot -f bot/Dockerfile .
 mvn verify -De2e.enabled=true
 ```
 
