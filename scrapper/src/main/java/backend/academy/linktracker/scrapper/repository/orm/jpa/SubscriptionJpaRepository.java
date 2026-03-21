@@ -33,7 +33,7 @@ public interface SubscriptionJpaRepository extends JpaRepository<Subscription, L
         join fetch s.link
         left join fetch s.tags
         join s.link l
-        where l.url = :url
+        where s.chatId = :chatId and l.url = :url
         """)
     Optional<Subscription> findByChatIdAndLinkUrl(Long chatId, String url);
 

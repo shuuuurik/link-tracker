@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.repository.orm.jpa.SubscriptionJpaRe
 import backend.academy.linktracker.scrapper.repository.sql.SqlSubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.sql.SqlTgChatRepository;
 import backend.academy.linktracker.scrapper.repository.sql.SqlTrackedUrlRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,8 +30,8 @@ public class RepositoryConfig {
 
     @Bean
     @ConditionalOnProperty(name = "app.access-type", havingValue = "ORM")
-    public TgChatRepository ormTgChatRepository(ChatJpaRepository chatJpaRepo) {
-        return new OrmTgChatRepository(chatJpaRepo);
+    public TgChatRepository ormTgChatRepository(ChatJpaRepository chatJpaRepo, EntityManager entityManager) {
+        return new OrmTgChatRepository(chatJpaRepo, entityManager);
     }
 
     @Bean

@@ -9,10 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.stereotype.Repository;
 
 /** In-memory реализация {@link TrackedUrlRepository} */
-@Repository
 public class InMemoryTrackedUrlRepository implements TrackedUrlRepository {
 
     private final Map<String, TrackedUrl> storage = new ConcurrentHashMap<>();

@@ -7,6 +7,15 @@ spring:
   config:
     import: optional:file:.env[.properties]
 
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  liquibase:
+    change-log: classpath:db/changelog/master.xml
+    enabled: true
+
 app:
   stackoverflow:
     url: https://api.stackexchange.com/2.3

@@ -20,6 +20,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.wiremock.integrations.testcontainers.WireMockContainer;
 
 /**
@@ -42,6 +43,13 @@ public class LinkTrackerE2ETest {
     static final WireMockContainer WIREMOCK = new WireMockContainer("wiremock/wiremock:3.3.1")
             .withNetwork(NETWORK)
             .withNetworkAliases("wiremock");
+
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")
+            .withNetwork(NETWORK)
+            .withNetworkAliases("postgres")
+            .withDatabaseName("scrapper")
+            .withUsername("user")
+            .withPassword("pass");
 
     /**
      * Bot-контейнер.
@@ -67,6 +75,10 @@ public class LinkTrackerE2ETest {
             .withNetwork(NETWORK)
             .withNetworkAliases("scrapper")
             .withExposedPorts(8081)
+            .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://postgres:5432/scrapper")
+            .withEnv("SPRING_DATASOURCE_USERNAME", "user")
+            .withEnv("SPRING_DATASOURCE_PASSWORD", "pass")
+            .withEnv("APP_ACCESS_TYPE", "SQL")
             .withEnv("APP_GITHUB_URL", "http://wiremock:8080")
             .withEnv("APP_GITHUB_TOKEN", "fake-github-token")
             .withEnv("APP_STACKOVERFLOW_URL", "http://wiremock:8080")
@@ -75,6 +87,7 @@ public class LinkTrackerE2ETest {
             .withEnv("APP_BOT_BASE_URL", "http://bot:8080")
             // Интервал планировщика - для тестов 1 секунда
             .withEnv("APP_SCHEDULER_INTERVAL", "1s")
+            .dependsOn(POSTGRES)
             .waitingFor(Wait.forHttp("/actuator/health").forPort(8081).withStartupTimeout(Duration.ofSeconds(90)));
 
     /** HTTP-клиент для запросов к Bot-контейнеру из теста */
@@ -100,6 +113,8 @@ public class LinkTrackerE2ETest {
 
         stubTelegramFallback();
         stubTelegramSendMessage();
+
+        POSTGRES.start();
 
         BOT.start();
         SCRAPPER.start();

@@ -10,10 +10,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.stereotype.Repository;
 
 /** In-memory реализация {@link SubscriptionRepository} */
-@Repository
 public class InMemorySubscriptionRepository implements SubscriptionRepository {
 
     /** Основной индекс: chatId -> список подписок этого чата */
