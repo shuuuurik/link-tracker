@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.command;
 
+import backend.academy.linktracker.bot.statemachine.UserSessionManager;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -14,7 +15,10 @@ public class CommandConfiguration {
 
     @Bean
     public CommandDispatcher commandDispatcher(
-            List<Command> commands, UnknownCommand unknownCommand, HelpCommand helpCommand) {
+            List<Command> commands,
+            UnknownCommand unknownCommand,
+            HelpCommand helpCommand,
+            UserSessionManager sessionManager) {
         Map<String, Command> commandMap = commands.stream()
                 .filter(c -> c.command() != null)
                 .collect(Collectors.toMap(Command::command, Function.identity()));
@@ -23,6 +27,6 @@ public class CommandConfiguration {
 
         log.atInfo().addKeyValue("commandCount", commandMap.size()).log("CommandDispatcher initialized");
 
-        return new CommandDispatcher(commandMap, unknownCommand);
+        return new CommandDispatcher(commandMap, unknownCommand, sessionManager);
     }
 }
