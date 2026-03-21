@@ -51,6 +51,23 @@ public class LinkService {
     }
 
     /**
+     * Возвращает список всех подписок чата, отфильтрованных по переданному тегу
+     *
+     * @param chatId идентификатор чата
+     * @param tag тег для фильтрации
+     * @return объект с массивом ссылок и их количеством
+     * @throws ChatNotFoundException если чат не зарегистрирован
+     */
+    public ListLinksResponse getLinks(long chatId, String tag) {
+        assertChatExists(chatId);
+
+        List<LinkResponse> links = subscriptionRepository.findAllByChatIdAndTag(chatId, tag).stream()
+                .map(this::toResponse)
+                .toList();
+        return ListLinksResponse.builder().links(links).size(links.size()).build();
+    }
+
+    /**
      * Создаёт подписку чата на URL
      *
      * @param chatId  идентификатор чата

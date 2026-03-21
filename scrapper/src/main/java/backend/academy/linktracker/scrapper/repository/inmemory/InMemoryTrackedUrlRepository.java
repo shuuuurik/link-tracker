@@ -22,6 +22,16 @@ public class InMemoryTrackedUrlRepository implements TrackedUrlRepository {
     }
 
     @Override
+    public List<String> findAllUrlsPaged(int limit, int offset) {
+        throw new UnsupportedOperationException("Not supported");
+    }
+
+    @Override
+    public long countAllUrls() {
+        throw new UnsupportedOperationException("Not supported");
+    }
+
+    @Override
     public Optional<TrackedUrl> findByUrl(String url) {
         return Optional.ofNullable(storage.get(url));
     }

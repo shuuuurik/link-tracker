@@ -41,6 +41,16 @@ public interface SubscriptionRepository {
     List<Subscription> findAllByChatId(long chatId);
 
     /**
+     * Возвращает все подписки чата, содержащие указанный тег.
+     * Используется для фильтрации списка отслеживаемых ссылок пользователя.
+     *
+     * @param chatId идентификатор чата
+     * @param tag    тег для фильтрации (регистрозависимый)
+     * @return список подписок, пустой если чат ничего не отслеживает
+     */
+    List<Subscription> findAllByChatIdAndTag(long chatId, String tag);
+
+    /**
      * Возвращает все подписки на данный URL по всем чатам
      *
      * @param url URL ресурса

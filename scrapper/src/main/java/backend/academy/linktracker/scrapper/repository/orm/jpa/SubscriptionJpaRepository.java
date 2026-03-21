@@ -22,6 +22,19 @@ public interface SubscriptionJpaRepository extends JpaRepository<Subscription, L
         from Subscription s
         join fetch s.link
         left join fetch s.tags
+        where s.chatId = :chatId
+          and exists (
+              select 1 from SubscriptionTag t
+              where t.subscription = s and t.tag = :tag
+          )
+        """)
+    List<Subscription> findAllByChatIdAndTag(Long chatId, String tag);
+
+    @Query("""
+        select distinct s
+        from Subscription s
+        join fetch s.link
+        left join fetch s.tags
         join s.link l
         where l.url = :url
         """)

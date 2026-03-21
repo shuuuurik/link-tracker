@@ -49,10 +49,16 @@ public class ScrapperClient {
                 .body(LinkResponse.class);
     }
 
-    public ListLinksResponse getLinks(long chatId) {
+    public ListLinksResponse getLinks(long chatId, String tag) {
         return restClient
                 .get()
-                .uri("/links")
+                .uri(uriBuilder -> {
+                    var builder = uriBuilder.path("/links");
+                    if (tag != null) {
+                        builder = builder.queryParam("tag", tag);
+                    }
+                    return builder.build();
+                })
                 .header("Tg-Chat-Id", String.valueOf(chatId))
                 .retrieve()
                 .body(ListLinksResponse.class);

@@ -47,6 +47,11 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
+    public List<Subscription> findAllByChatIdAndTag(long chatId, String tag) {
+        throw new UnsupportedOperationException("Not supported");
+    }
+
+    @Override
     public List<Subscription> findAllByUrl(String url) {
         List<Subscription> subs = byUrl.get(url);
         return subs != null ? List.copyOf(subs) : Collections.emptyList();

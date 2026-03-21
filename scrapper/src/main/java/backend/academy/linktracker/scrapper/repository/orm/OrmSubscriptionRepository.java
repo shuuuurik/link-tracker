@@ -58,6 +58,18 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public List<backend.academy.linktracker.scrapper.model.Subscription> findAllByChatIdAndTag(
+            long chatId, String tag) {
+        if (tag == null) {
+            return findAllByChatId(chatId);
+        }
+        return subscriptionJpaRepo.findAllByChatIdAndTag(chatId, tag).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<backend.academy.linktracker.scrapper.model.Subscription> findAllByUrl(String url) {
         return subscriptionJpaRepo.findAllByLinkUrl(url).stream()
                 .map(this::toDomain)

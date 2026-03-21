@@ -112,6 +112,30 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Subscription> findAllByChatIdAndTag(long chatId, String tag) {
+        if (tag == null) {
+            return findAllByChatId(chatId);
+        }
+
+        String sql = """
+            SELECT s.id, s.chat_id, l.id AS link_id, l.url, l.last_updated_at, st.tag
+            FROM subscriptions s
+            JOIN links l ON l.id = s.link_id
+            LEFT JOIN subscription_tags st ON st.subscription_id = s.id
+            WHERE s.chat_id = ?
+              AND s.id IN (
+                  SELECT subscription_id
+                  FROM subscription_tags
+                  WHERE tag = ?
+              )
+            """;
+
+        List<Subscription> result = jdbcTemplate.query(sql, EXTRACTOR, chatId, tag);
+        return result != null ? result : List.of();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Subscription> findAllByUrl(String url) {
         String sql = SELECT_BASE + "WHERE l.url = ?";
         List<Subscription> result = jdbcTemplate.query(sql, EXTRACTOR, url);
