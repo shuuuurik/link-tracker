@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS subscription_tags
 (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     subscription_id BIGINT NOT NULL REFERENCES subscriptions (id) ON DELETE CASCADE,
-    tag             TEXT   NOT NULL
+    tag             TEXT   NOT NULL,
+    CONSTRAINT uq_subscription_tag UNIQUE (subscription_id, tag)
 );
 
 --changeset scrapper:5
