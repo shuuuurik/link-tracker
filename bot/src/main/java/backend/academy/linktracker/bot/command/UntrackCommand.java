@@ -52,7 +52,8 @@ public class UntrackCommand implements DialogueCommand {
         long chatId = update.message().chat().id();
         String url = update.message().text();
 
-        if ("/cancel".equals(url)) {
+        final String normalized = url.trim().toLowerCase();
+        if ("/cancel".equals(normalized)) {
             sessionManager.reset(chatId);
             return "Прекращение отслеживания ссылки отменено.";
         }

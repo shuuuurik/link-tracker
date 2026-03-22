@@ -15,6 +15,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
@@ -49,8 +51,9 @@ public class BotCommandsIntegrationTest {
                     """)));
     }
 
-    @Test
-    void startCommand_sendsWelcomeMessage() {
+    @ParameterizedTest
+    @ValueSource(strings = {"/START", "/Start", "/sTaRt"})
+    void startCommand_caseInsensitive_sendsWelcomeMessage() {
         final Update update = buildUpdate("/start");
         telegramUpdateHandler.process(update);
 
@@ -58,8 +61,9 @@ public class BotCommandsIntegrationTest {
                 .withRequestBody(containing(encode("Добро пожаловать"))));
     }
 
-    @Test
-    void helpCommand_sendsCommandList() {
+    @ParameterizedTest
+    @ValueSource(strings = {"/HELP", "/Help"})
+    void helpCommand_caseInsensitive_sendsCommandList() {
         final Update update = buildUpdate("/help");
         telegramUpdateHandler.process(update);
 
