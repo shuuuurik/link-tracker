@@ -28,4 +28,5 @@ app:
     base-url: http://localhost:8080
   scheduler:
     interval: 60s
+    batch-size: 100
   access-type: SQL   # или ORM
