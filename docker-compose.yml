@@ -66,6 +66,7 @@ services:
       APP_STACKOVERFLOW_ACCESS_TOKEN: ${STACKOVERFLOW_ACCESS_KEY}
       APP_ACCESS_TYPE: SQL   # или ORM
       APP_SCHEDULER_INTERVAL: 60s
+      APP_SCHEDULER_BATCH_SIZE: 100
     depends_on:
       postgresql:
         condition: service_healthy
@@ -81,7 +82,7 @@ services:
       - backend
 
   # BOT SERVICE
-  
+
   bot:
     build:
       context: .

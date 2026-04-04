@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.repository.TgChatRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Бизнес-логика управления Telegram-чатами */
 @Service
@@ -23,6 +24,7 @@ public class TgChatService {
      * @param chatId идентификатор чата
      * @throws ChatAlreadyExistsException если чат уже зарегистрирован
      */
+    @Transactional
     public void register(long chatId) {
         if (chatRepository.exists(chatId)) {
             throw new ChatAlreadyExistsException(chatId);
@@ -38,6 +40,7 @@ public class TgChatService {
      * @param chatId идентификатор чата
      * @throws ChatNotFoundException если чат не найден
      */
+    @Transactional
     public void delete(long chatId) {
         if (!chatRepository.exists(chatId)) {
             throw new ChatNotFoundException(chatId);
