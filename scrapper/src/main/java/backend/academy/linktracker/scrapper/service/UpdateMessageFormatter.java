@@ -23,11 +23,11 @@ public class UpdateMessageFormatter {
         String author = issue.user() != null ? issue.user().login() : "unknown";
 
         return String.format("""
-            Новый %s на GitHub
-            %s
-            Автор: %s
-            Создан: %s
-            Превью: %s
+            Новый %s на GitHub%n\
+            %s%n\
+            Автор: %s%n\
+            Создан: %s%n\
+            Превью: %s%n\
             """, type, issue.title(), author, issue.createdAt(), preview);
     }
 
@@ -43,12 +43,12 @@ public class UpdateMessageFormatter {
         String preview = truncate(answer.bodyMarkdown());
 
         return String.format("""
-                Новый ответ на StackOverflow
-                Вопрос: %s
-                Автор: %s
-                Создан: %s
-                Превью: %s
-                """, questionTitle, author, answer.creationDate(), preview);
+            Новый ответ на StackOverflow%n\
+            Вопрос: %s%n\
+            Автор: %s%n\
+            Создан: %s%n\
+            Превью: %s%n\
+            """, questionTitle, author, answer.creationDate(), preview);
     }
 
     /**
@@ -63,12 +63,12 @@ public class UpdateMessageFormatter {
         String preview = truncate(comment.bodyMarkdown());
 
         return String.format("""
-                Новый комментарий на StackOverflow
-                Вопрос: %s
-                Автор: %s
-                Создан: %s
-                Превью: %s
-                """, questionTitle, author, comment.creationDate(), preview);
+            Новый комментарий на StackOverflow%n\
+            Вопрос: %s%n\
+            Автор: %s%n\
+            Создан: %s%n\
+            Превью: %s%n\
+            """, questionTitle, author, comment.creationDate(), preview);
     }
 
     /**

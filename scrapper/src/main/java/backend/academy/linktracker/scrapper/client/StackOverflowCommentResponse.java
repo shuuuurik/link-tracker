@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Ответ Stack Exchange API со списком комментариев к вопросу.
  *
- * @see <a href="https://api.stackexchange.com/docs/comments-on-questions">SO API docs</a>
+ * @see <a href="https://api.stackexchange.com/docs/comments-on-questions">Stack Exchange Comments API</a>
  */
 public record StackOverflowCommentResponse(List<CommentItem> items) {
 
@@ -24,7 +24,11 @@ public record StackOverflowCommentResponse(List<CommentItem> items) {
             @JsonProperty("creation_date") Long creationDate, // Unix timestamp
             @JsonProperty("owner") Owner owner) {
 
-        /** Автор комментария. */
+        /**
+         * Автор комментария на Stack Exchange.
+         *
+         * @param displayName отображаемое имя пользователя
+         */
         public record Owner(@JsonProperty("display_name") String displayName) {}
     }
 }
