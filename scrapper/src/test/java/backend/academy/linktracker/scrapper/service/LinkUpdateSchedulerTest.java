@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -9,13 +10,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.properties.ApplicationProperties;
+import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
 import backend.academy.linktracker.scrapper.util.GitHubUrlParser;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,10 +32,16 @@ public class LinkUpdateSchedulerTest {
     TrackedUrlRepository trackedUrlRepository;
 
     @Mock
+    SubscriptionRepository subscriptionRepository;
+
+    @Mock
     GitHubLinkChecker gitHubLinkChecker;
 
     @Mock
     StackOverflowLinkChecker stackOverflowLinkChecker;
+
+    @Mock
+    NotificationSender notificationSender;
 
     @Mock
     ApplicationProperties applicationProperties;
@@ -112,5 +122,30 @@ public class LinkUpdateSchedulerTest {
         // 2 GitHub + 1 SO = 3 вызова чекеров суммарно
         verify(gitHubLinkChecker, times(2)).check(any(), any());
         verify(stackOverflowLinkChecker, times(1)).check(any(), anyLong());
+    }
+
+    @Test
+    void failedUrl_subscribersReceiveErrorNotification() {
+        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
+
+        // GitHub чекер падает - URL считается недоступным
+        doThrow(new RuntimeException("timeout")).when(gitHubLinkChecker).check(any(), any());
+
+        // Один подписчик
+        when(subscriptionRepository.findAllByUrl(GITHUB_URL))
+                .thenReturn(List.of(new backend.academy.linktracker.scrapper.model.Subscription(
+                        1L,
+                        42L,
+                        new backend.academy.linktracker.scrapper.model.TrackedUrl(1L, GITHUB_URL, null),
+                        List.of())));
+
+        linkUpdateScheduler.checkUpdates();
+
+        // Подписчик должен получить уведомление об ошибке
+        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
+        verify(notificationSender).sendUpdate(captor.capture());
+        assertThat(captor.getValue().tgChatIds()).containsExactly(42L);
+        assertThat(captor.getValue().description()).contains("Не удалось проверить");
     }
 }
