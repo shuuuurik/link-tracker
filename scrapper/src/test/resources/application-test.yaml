@@ -6,4 +6,5 @@ app:
     token: test-token
   scheduler:
     interval: 1h
+    thread-count: 1
   access-type: SQL

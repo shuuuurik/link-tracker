@@ -37,6 +37,10 @@ public class ApplicationProperties {
         @Min(50)
         @Max(500)
         private int batchSize = 100;
+
+        @Min(1)
+        @Max(16)
+        private int threadCount = 1;
     }
 
     @Getter

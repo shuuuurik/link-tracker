@@ -67,6 +67,7 @@ services:
       APP_ACCESS_TYPE: SQL   # или ORM
       APP_SCHEDULER_INTERVAL: 60s
       APP_SCHEDULER_BATCH_SIZE: 100
+      APP_SCHEDULER_THREAD_COUNT: 8
     depends_on:
       postgresql:
         condition: service_healthy

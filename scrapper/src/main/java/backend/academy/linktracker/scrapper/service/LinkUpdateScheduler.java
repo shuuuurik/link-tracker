@@ -6,9 +6,17 @@ import backend.academy.linktracker.scrapper.properties.ApplicationProperties;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
 import backend.academy.linktracker.scrapper.util.GitHubUrlParser;
+import backend.academy.linktracker.scrapper.util.ListPartitioner;
 import backend.academy.linktracker.scrapper.util.StackOverflowUrlParser;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -41,16 +49,44 @@ public class LinkUpdateScheduler {
     private final NotificationSender notificationSender;
     private final ApplicationProperties applicationProperties;
 
+    private ExecutorService executor;
+
+    @PostConstruct
+    void initExecutor() {
+        final int threadCount = applicationProperties.getScheduler().getThreadCount();
+        executor = Executors.newFixedThreadPool(threadCount, r -> {
+            Thread t = new Thread(r);
+            t.setName("link-checker-%d".formatted(t.threadId()));
+            t.setDaemon(true);
+            return t;
+        });
+        log.info("Link checker thread pool initialized with {} threads", threadCount);
+    }
+
+    @PreDestroy
+    void shutdownExecutor() {
+        if (executor != null) {
+            executor.shutdown();
+            log.info("Link checker thread pool shut down");
+        }
+    }
+
     /**
      * Точка входа планировщика. Запускается с интервалом из конфигурации.
      * Итерирует по всем отслеживаемым URL пакетами размером {@code batchSize},
      * обрабатывает каждый URL независимо: ошибка одного не останавливает остальные.
+     * Каждый батч обрабатывается параллельно в {@code threadCount} потоков.
      * Неудачные URL собираются и их подписчики получают уведомление об ошибке.
      */
     @Scheduled(fixedRateString = "#{@applicationProperties.scheduler.interval.toMillis()}")
     public void checkUpdates() {
         int batchSize = applicationProperties.getScheduler().getBatchSize();
-        log.atInfo().addKeyValue("batchSize", batchSize).log("Starting scheduled link update check");
+        int threadCount = applicationProperties.getScheduler().getThreadCount();
+
+        log.atInfo()
+                .addKeyValue("batchSize", batchSize)
+                .addKeyValue("threadCount", threadCount)
+                .log("Starting scheduled link update check");
 
         long total = trackedUrlRepository.countAllUrls();
         int offset = 0;
@@ -59,7 +95,7 @@ public class LinkUpdateScheduler {
             List<String> batch = trackedUrlRepository.findAllUrlsPaged(batchSize, offset);
             if (batch.isEmpty()) break;
 
-            List<String> failedUrls = processBatch(batch);
+            List<String> failedUrls = processBatchParallel(batch, threadCount);
             if (!failedUrls.isEmpty()) {
                 notifyAboutFailedUrls(failedUrls);
             }
@@ -70,14 +106,48 @@ public class LinkUpdateScheduler {
         log.atInfo().log("Scheduled link update check finished");
     }
 
+    private List<String> processBatchParallel(List<String> batch, int threadCount) {
+        // Батч делится на threadCount подсписков
+        List<List<String>> partitions = ListPartitioner.partition(batch, threadCount);
+
+        // Каждый подсписок - отдельная задача для пула потоков
+        List<Callable<List<String>>> tasks = partitions.stream()
+                .map(part -> (Callable<List<String>>) () -> processUrlSublist(part))
+                .toList();
+
+        List<String> allFailed = new ArrayList<>();
+
+        try {
+            List<Future<List<String>>> futures = executor.invokeAll(tasks);
+
+            // Сбор результатов из всех потоков
+            for (Future<List<String>> future : futures) {
+                try {
+                    allFailed.addAll(future.get());
+                } catch (ExecutionException e) {
+                    // Сюда не должны попасть - processUrlSublist сам перехватывает все исключения
+                    log.atError()
+                            .addKeyValue("error", e.getCause().getMessage())
+                            .log("Unexpected error in batch processing thread");
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.atWarn().log("Batch processing interrupted");
+        }
+
+        return allFailed;
+    }
+
     /**
-     * Обрабатывает один батч URL. Ошибки изолированы: падение одного URL
-     * не прерывает обработку остальных. Возвращает список URL, обработка которых завершилась ошибкой.
+     * Обрабатывает один подсписок URL последовательно в рамках одного потока.
+     * Ошибки каждого URL перехватываются и изолируются - падение одного URL
+     * не прерывает обработку остальных в том же подсписке.
      *
      * @param batch список URL для обработки
      * @return список URL, при обработке которых произошла ошибка
      */
-    private List<String> processBatch(List<String> batch) {
+    private List<String> processUrlSublist(List<String> batch) {
         List<String> failedUrls = new ArrayList<>();
 
         for (String url : batch) {

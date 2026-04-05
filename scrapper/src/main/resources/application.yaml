@@ -29,4 +29,5 @@ app:
   scheduler:
     interval: 60s
     batch-size: 100
+    thread-count: 8
   access-type: SQL   # или ORM

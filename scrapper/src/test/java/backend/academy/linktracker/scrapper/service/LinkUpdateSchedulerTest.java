@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -16,6 +17,7 @@ import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
 import backend.academy.linktracker.scrapper.util.GitHubUrlParser;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,9 +58,17 @@ public class LinkUpdateSchedulerTest {
     private static final String SO_URL = "https://stackoverflow.com/questions/12345/title";
 
     @BeforeEach
-    void stubBatchSize() {
+    void setUp() {
         when(applicationProperties.getScheduler()).thenReturn(scheduler);
         when(scheduler.getBatchSize()).thenReturn(100);
+        when(scheduler.getThreadCount()).thenReturn(1);
+
+        linkUpdateScheduler.initExecutor();
+    }
+
+    @AfterEach
+    void tearDown() {
+        linkUpdateScheduler.shutdownExecutor();
     }
 
     @Test
@@ -147,5 +157,44 @@ public class LinkUpdateSchedulerTest {
         verify(notificationSender).sendUpdate(captor.capture());
         assertThat(captor.getValue().tgChatIds()).containsExactly(42L);
         assertThat(captor.getValue().description()).contains("Не удалось проверить");
+    }
+
+    @Test
+    void parallelProcessing_allUrlsProcessedWithMultipleThreads() {
+        // Настраиваем 2 потока
+        linkUpdateScheduler.shutdownExecutor();
+        when(scheduler.getThreadCount()).thenReturn(2);
+        linkUpdateScheduler.initExecutor();
+
+        when(trackedUrlRepository.countAllUrls()).thenReturn(4L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt()))
+                .thenReturn(List.of(
+                        "https://github.com/a/a",
+                        "https://github.com/b/b",
+                        "https://github.com/c/c",
+                        "https://github.com/d/d"));
+
+        linkUpdateScheduler.checkUpdates();
+
+        // Все 4 URL должны быть обработаны независимо от количества потоков
+        verify(gitHubLinkChecker, times(4)).check(any(), any());
+    }
+
+    @Test
+    void parallelProcessing_errorInOneThread_otherThreadsContinue() {
+        linkUpdateScheduler.shutdownExecutor();
+        when(scheduler.getThreadCount()).thenReturn(2);
+        linkUpdateScheduler.initExecutor();
+
+        when(trackedUrlRepository.countAllUrls()).thenReturn(2L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL, SO_URL));
+
+        // Первый чекер падает
+        doThrow(new RuntimeException("API down")).when(gitHubLinkChecker).check(any(), any());
+
+        linkUpdateScheduler.checkUpdates();
+
+        // SO обработан несмотря на ошибку в параллельном потоке
+        verify(stackOverflowLinkChecker, atLeastOnce()).check(any(), anyLong());
     }
 }
