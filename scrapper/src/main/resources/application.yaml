@@ -31,3 +31,7 @@ app:
     batch-size: 100
     thread-count: 8
   access-type: SQL   # или ORM
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg %kvp%n"

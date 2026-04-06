@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.instancio.Select.field;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
@@ -56,7 +57,7 @@ public class ListCommandTest {
     }
 
     @Test
-    void withTagFilter_returnsFilteredList() {
+    void withTagFilter_passesTagToScrapper() {
         List<LinkResponse> links = List.of(
                 new LinkResponse(1L, URI.create("https://github.com/a/a"), List.of("work")),
                 new LinkResponse(2L, URI.create("https://github.com/b/b"), List.of("hobby")));
@@ -66,12 +67,11 @@ public class ListCommandTest {
 
         // первая ссылка есть, второй нет
         assertThat(response).contains("github.com/a/a").doesNotContain("github.com/b/b");
+        verify(scrapperClient).getLinks(1L, "work");
     }
 
     @Test
     void tagFilterNoMatches_returnsNoLinksMessage() {
-        List<LinkResponse> links =
-                List.of(new LinkResponse(1L, URI.create("https://github.com/a/a"), List.of("hobby")));
         when(scrapperClient.getLinks(1L, "work")).thenReturn(new ListLinksResponse(List.of(), 0));
 
         String response = listCommand.handle(buildUpdate(1L, "/list work"));
