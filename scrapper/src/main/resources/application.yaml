@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: ${SCRAPPER_SERVICE_PORT:8081}
 
 spring:
   application:
@@ -16,21 +16,38 @@ spring:
     change-log: classpath:db/changelog/master.xml
     enabled: true
 
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:39092,localhost:49092
+    producer.properties:
+      acks: all
+      retries: 3
+
 app:
   stackoverflow:
     url: https://api.stackexchange.com/2.3
     key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+
   github:
     url: https://api.github.com
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+
   bot:
-    base-url: http://localhost:8080
+    base-url: http://localhost:${BOT_SERVICE_PORT:8080}
+
   scheduler:
     interval: 60s
     batch-size: 100
     thread-count: 8
+
   access-type: SQL   # или ORM
+  notification-transport: kafka    # или http
+
+  kafka:
+    notifications:
+      topic: link-updates
+      partitions: 3
+      replication-factor: 3
 
 logging:
   pattern:

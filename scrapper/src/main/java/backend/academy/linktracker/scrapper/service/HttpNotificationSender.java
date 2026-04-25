@@ -4,13 +4,11 @@ import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 /**
  * Реализация NotificationSender через HTTP REST.
  * BotClient делает POST /updates в сервис bot.
  */
-@Service
 @Slf4j
 @RequiredArgsConstructor
 public class HttpNotificationSender implements NotificationSender {
