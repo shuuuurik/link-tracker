@@ -1,11 +1,19 @@
 server:
-  port: 8080
+  port: ${BOT_SERVICE_PORT:8080}
 
 spring:
   application:
     name: bot
   config:
     import: optional:file:.env[.properties]
+
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:39092,localhost:49092
+    consumer:
+      properties:
+        enable.auto.commit: false
+        auto.offset.reset: earliest
+        isolation.level: read_committed
 
 app:
   telegram:
@@ -15,7 +23,15 @@ app:
     debug: false
 
   scrapper:
-    base-url: http://localhost:8081
+    base-url: http://localhost:${SCRAPPER_SERVICE_PORT:8081}
+
+  kafka:
+    notifications-topic: link-updates
+    dlq-topic: link-updates-dlq
+    group-id: bot-consumers
+    concurrency: 3
+    retry-attempts: 3
+    retry-backoff: 1s
 
 logging:
   pattern:
