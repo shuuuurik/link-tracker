@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class NotificationSenderConfiguration {
 
     @Bean
-    @ConditionalOnProperty(name = "app.notification-transport", havingValue = "KAFKA")
+    @ConditionalOnProperty(name = "app.notification-transport", havingValue = "KAFKA", matchIfMissing = true)
     public NotificationSender kafkaNotificationSender(
             KafkaTemplate<String, String> kafkaTemplate,
             KafkaNotificationsProperties properties,

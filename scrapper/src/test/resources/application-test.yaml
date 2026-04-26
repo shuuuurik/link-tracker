@@ -2,9 +2,19 @@ app:
   stackoverflow:
     key: test-key
     access-token: test-token
+
   github:
     token: test-token
+
   scheduler:
     interval: 1h
     thread-count: 1
+
   access-type: SQL
+  notification-transport: KAFKA
+
+  kafka:
+    notifications:
+      topic: link-updates
+      partitions: 1
+      replication-factor: 1

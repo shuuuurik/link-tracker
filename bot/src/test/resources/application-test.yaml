@@ -4,3 +4,11 @@ app:
     token: test-token
     update-listener-sleep: 1s
     debug: true
+
+  kafka:
+    notifications-topic: link-updates
+    dlq-topic: link-updates-dlq
+    group-id: bot-test-consumers
+    concurrency: 1
+    retry-attempts: 2
+    retry-backoff: 100ms

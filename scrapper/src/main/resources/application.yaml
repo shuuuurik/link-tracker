@@ -41,7 +41,7 @@ app:
     thread-count: 8
 
   access-type: SQL   # или ORM
-  notification-transport: kafka    # или http
+  notification-transport: KAFKA    # или http
 
   kafka:
     notifications:
