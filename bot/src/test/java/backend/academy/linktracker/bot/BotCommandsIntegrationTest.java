@@ -18,16 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest
-@ActiveProfiles("test")
 @EnableWireMock
-public class BotCommandsIntegrationTest {
+public class BotCommandsIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     TelegramUpdateHandler telegramUpdateHandler;

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import backend.academy.linktracker.bot.AbstractIntegrationTest;
 import backend.academy.linktracker.bot.TestcontainersConfiguration;
 import backend.academy.linktracker.bot.dto.LinkUpdate;
 import backend.academy.linktracker.bot.telegram.TelegramUpdateHandler;
@@ -28,11 +29,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockReset;
@@ -50,11 +48,8 @@ import tools.jackson.databind.json.JsonMapper;
  * для каждого теста — это гарантирует, что каждый тест читает DLQ с нуля
  * и не видит сообщения от предыдущих тестов.
  */
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
 @EnableWireMock
-public class LinkUpdateConsumerTest {
+public class LinkUpdateConsumerTest extends AbstractIntegrationTest {
 
     @MockitoBean(reset = MockReset.BEFORE)
     TelegramUpdateHandler telegramUpdateHandler;

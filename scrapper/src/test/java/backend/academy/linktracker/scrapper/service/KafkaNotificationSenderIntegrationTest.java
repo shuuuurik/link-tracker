@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
+import backend.academy.linktracker.scrapper.AbstractIntegrationTest;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import java.time.Duration;
 import java.util.List;
@@ -17,11 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,11 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Поднимает полный Spring-контекст + Kafka (Testcontainers).
  * Создаёт raw KafkaConsumer для верификации содержимого топика.
  */
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = "app.notification-transport=KAFKA")
-public class KafkaNotificationSenderIntegrationTest {
+public class KafkaNotificationSenderIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     NotificationSender notificationSender;
@@ -48,18 +40,6 @@ public class KafkaNotificationSenderIntegrationTest {
 
     private static final String TOPIC = "link-updates";
     private static final String URL = "https://github.com/user/repo";
-
-    /**
-     * Динамически подставляет bootstrap-servers из Kafka Testcontainer.
-     *
-     * <p>{@code @DynamicPropertySource} выполняется ПОСЛЕ загрузки yaml-файлов,
-     * поэтому гарантированно перекрывает {@code spring.kafka.bootstrap-servers}
-     * из application.yaml.
-     */
-    @DynamicPropertySource
-    static void kafkaProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.kafka.bootstrap-servers", TestcontainersConfiguration.KAFKA::getBootstrapServers);
-    }
 
     @BeforeEach
     void setUpConsumer() {

@@ -10,24 +10,18 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.wiremock.spring.EnableWireMock;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Интеграционные тесты для {@code POST /updates} в Bot сервисе */
-@SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class})
-@ActiveProfiles("test")
 @EnableWireMock
-public class BotApiIntegrationTest {
+public class BotApiIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     MockMvc mockMvc;

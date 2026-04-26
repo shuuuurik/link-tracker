@@ -9,7 +9,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
+import backend.academy.linktracker.scrapper.AbstractIntegrationTest;
 import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TgChatRepository;
@@ -20,11 +20,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockReset;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,16 +34,13 @@ import org.wiremock.spring.EnableWireMock;
  *
  * <p>Проверяет что клиенты корректно маппят JSON и чекеры формируют уведомления с нужными данными.
  */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-@ActiveProfiles("test")
 @EnableWireMock({
     @ConfigureWireMock(
             name = "api",
             baseUrlProperties = {"app.github.url", "app.stackoverflow.url"})
 })
 @Transactional
-public class LinkCheckerWireMockIntegrationTest {
+public class LinkCheckerWireMockIntegrationTest extends AbstractIntegrationTest {
 
     private static final String GITHUB_URL = "https://github.com/user/repo";
     private static final String SO_URL = "https://stackoverflow.com/questions/12345/title";

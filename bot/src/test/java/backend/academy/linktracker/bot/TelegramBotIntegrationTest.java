@@ -28,18 +28,12 @@ import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.wiremock.spring.EnableWireMock;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-@ActiveProfiles("test")
 @EnableWireMock
-class TelegramBotIntegrationTest implements WithAssertions {
+class TelegramBotIntegrationTest extends AbstractIntegrationTest implements WithAssertions {
 
     @Autowired
     TelegramBot telegramBot;

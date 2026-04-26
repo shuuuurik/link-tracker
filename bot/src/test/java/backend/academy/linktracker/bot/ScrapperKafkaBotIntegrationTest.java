@@ -15,11 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockReset;
@@ -34,11 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Bot поднимается как реальный Spring-контекст и читает из того же топика.
  * TelegramUpdateHandler замокирован — проверяем что он был вызван с правильными данными.
  */
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
 @EnableWireMock
-public class ScrapperKafkaBotIntegrationTest {
+public class ScrapperKafkaBotIntegrationTest extends AbstractIntegrationTest {
 
     @MockitoBean(reset = MockReset.BEFORE)
     TelegramUpdateHandler telegramUpdateHandler;
