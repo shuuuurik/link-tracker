@@ -9,7 +9,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -27,11 +26,10 @@ public class NotificationSenderConfiguration {
     @Bean
     @ConditionalOnProperty(name = "app.notification-transport", havingValue = "KAFKA")
     public NotificationSender kafkaNotificationSender(
-        KafkaTemplate<String, String> kafkaTemplate,
-        KafkaNotificationsProperties properties,
-        JsonMapper objectMapper
-    ) {
-        return new KafkaNotificationSender(kafkaTemplate, properties, objectMapper);
+            KafkaTemplate<String, String> kafkaTemplate,
+            KafkaNotificationsProperties properties,
+            JsonMapper jsonMapper) {
+        return new KafkaNotificationSender(kafkaTemplate, properties, jsonMapper);
     }
 
     @Bean

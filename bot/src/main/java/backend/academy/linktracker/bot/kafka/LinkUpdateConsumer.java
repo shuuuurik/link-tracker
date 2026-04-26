@@ -53,10 +53,7 @@ public class LinkUpdateConsumer {
      * @param record         сырая запись Kafka (ключ = URL, значение = JSON-строка LinkUpdate)
      * @param acknowledgment объект для ручного подтверждения оффсета
      */
-    @KafkaListener(
-            topics = "${app.kafka.notifications-topic}",
-            containerFactory = "linkUpdateListenerContainerFactory"
-    )
+    @KafkaListener(topics = "${app.kafka.notifications-topic}", containerFactory = "linkUpdateListenerContainerFactory")
     public void consume(ConsumerRecord<String, String> record, Acknowledgment acknowledgment) {
         log.atInfo()
                 .addKeyValue("topic", record.topic())

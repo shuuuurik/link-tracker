@@ -6,7 +6,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.bot.dto.LinkUpdate;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -20,11 +19,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.wiremock.spring.EnableWireMock;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Интеграционные тесты для {@code POST /updates} в Bot сервисе */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, TestJacksonConfig.class})
+@Import({TestcontainersConfiguration.class})
 @ActiveProfiles("test")
 @EnableWireMock
 public class BotApiIntegrationTest {
@@ -33,7 +33,7 @@ public class BotApiIntegrationTest {
     MockMvc mockMvc;
 
     @Autowired
-    ObjectMapper objectMapper;
+    JsonMapper jsonMapper;
 
     @Test
     void postUpdates_validBody_returns200() throws Exception {
@@ -63,7 +63,7 @@ public class BotApiIntegrationTest {
 
         mockMvc.perform(MockMvcRequestBuilders.post("/updates")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(update)))
+                        .content(jsonMapper.writeValueAsString(update)))
                 .andExpect(status().isOk());
     }
 

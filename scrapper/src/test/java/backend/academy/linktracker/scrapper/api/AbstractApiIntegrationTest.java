@@ -4,11 +4,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.scrapper.TestJacksonConfig;
 import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,11 +18,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Интеграционные тесты HTTP-слоя в Scrapper сервисе */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, TestJacksonConfig.class})
+@Import({TestcontainersConfiguration.class})
 @ActiveProfiles("test")
 @Transactional
 public abstract class AbstractApiIntegrationTest {
@@ -33,7 +32,7 @@ public abstract class AbstractApiIntegrationTest {
     MockMvc mockMvc;
 
     @Autowired
-    ObjectMapper objectMapper;
+    JsonMapper jsonMapper;
 
     // Тест 3.1: Добавление и получение ссылки
     @Test
@@ -49,7 +48,7 @@ public abstract class AbstractApiIntegrationTest {
         mockMvc.perform(MockMvcRequestBuilders.post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://github.com/user/repo"));
 
@@ -74,7 +73,7 @@ public abstract class AbstractApiIntegrationTest {
         mockMvc.perform(MockMvcRequestBuilders.post("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://github.com/user/repo"));
 
@@ -83,7 +82,7 @@ public abstract class AbstractApiIntegrationTest {
         mockMvc.perform(MockMvcRequestBuilders.delete("/links")
                         .header("Tg-Chat-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(removeLinkRequest)))
+                        .content(jsonMapper.writeValueAsString(removeLinkRequest)))
                 .andExpect(status().isOk());
 
         // Шаг 4: проверка списка ссылок (должен быть пуст)

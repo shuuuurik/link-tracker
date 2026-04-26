@@ -34,28 +34,27 @@ public class KafkaNotificationSender implements NotificationSender {
             json = jsonMapper.writeValueAsString(update);
         } catch (JacksonException e) {
             log.atError()
-                .addKeyValue("url", update.url())
-                .addKeyValue("error", e.getMessage())
-                .log("Failed to serialize LinkUpdate to JSON");
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("error", e.getMessage())
+                    .log("Failed to serialize LinkUpdate to JSON");
             return;
         }
 
-        kafkaTemplate.send(properties.getTopic(), update.url(), json)
-            .whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.atError()
+        kafkaTemplate.send(properties.getTopic(), update.url(), json).whenComplete((result, ex) -> {
+            if (ex != null) {
+                log.atError()
                         .addKeyValue("url", update.url())
                         .addKeyValue("topic", properties.getTopic())
                         .addKeyValue("error", ex.getMessage())
                         .log("Failed to send notification to Kafka");
-                } else {
-                    log.atDebug()
+            } else {
+                log.atDebug()
                         .addKeyValue("url", update.url())
                         .addKeyValue("topic", properties.getTopic())
                         .addKeyValue("partition", result.getRecordMetadata().partition())
                         .addKeyValue("offset", result.getRecordMetadata().offset())
                         .log("Notification sent to Kafka");
-                }
-            });
+            }
+        });
     }
 }

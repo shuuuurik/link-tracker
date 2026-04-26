@@ -69,20 +69,14 @@ public class KafkaConsumerConfiguration {
      * <p>{@link FixedBackOff} задаёт паузу между попытками и их количество.
      */
     @Bean
-    public DefaultErrorHandler kafkaErrorHandler(
-        KafkaTemplate<String, String> dlqKafkaTemplate
-    ) {
+    public DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> dlqKafkaTemplate) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
-            dlqKafkaTemplate,
-            // Определяем имя DLQ-топика независимо от оригинального
-            (_, _) -> new TopicPartition(
-                consumerProperties.getDlqTopic(), -1)
-        );
+                dlqKafkaTemplate,
+                // Определяем имя DLQ-топика независимо от оригинального
+                (_, _) -> new TopicPartition(consumerProperties.getDlqTopic(), -1));
 
         FixedBackOff backOff = new FixedBackOff(
-            consumerProperties.getRetryBackoff().toMillis(),
-            consumerProperties.getRetryAttempts()
-        );
+                consumerProperties.getRetryBackoff().toMillis(), consumerProperties.getRetryAttempts());
 
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, backOff);
         errorHandler.addNotRetryableExceptions(IllegalArgumentException.class);
@@ -100,8 +94,7 @@ public class KafkaConsumerConfiguration {
      */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> linkUpdateListenerContainerFactory(
-        DefaultErrorHandler kafkaErrorHandler
-    ) {
+            DefaultErrorHandler kafkaErrorHandler) {
         var factory = new ConcurrentKafkaListenerContainerFactory<String, String>();
         factory.setConsumerFactory(linkUpdateConsumerFactory());
         factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
