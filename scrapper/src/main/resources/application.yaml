@@ -19,8 +19,14 @@ spring:
   kafka:
     bootstrap-servers: localhost:29092,localhost:39092,localhost:49092
     producer.properties:
+      # acks=all — запись подтверждена только когда ВСЕ in-sync реплики (ISR) записали сообщение.
+      # Совместно с min.insync.replicas=2 (настройка брокера) гарантирует,
+      # что уведомление сохранено минимум на 2 из 3 брокеров перед подтверждением.
       acks: all
+      # Повторные попытки при временных сбоях (смена лидера партиции, сетевые таймауты).
       retries: 3
+      # Дополнительные настройки уровня топика (min.insync.replicas) заданы на уровне брокера в docker-compose.yaml:
+      # KAFKA_MIN_INSYNC_REPLICAS=2 — запись успешна при 2+ синхронных репликах
 
 app:
   stackoverflow:
@@ -45,8 +51,12 @@ app:
 
   kafka:
     notifications:
+      # Имя топика для уведомлений об обновлении ссылок
       topic: link-updates
+      # 3 партиции — по числу брокеров в кластере.
+      # Позволяет до 3 экземпляров Bot читать параллельно (каждый — свою партицию).
       partitions: 3
+      # Replication factor = 3 — каждая партиция реплицирована на все 3 брокера.
       replication-factor: 3
 
 logging:

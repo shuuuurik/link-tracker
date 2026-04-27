@@ -107,6 +107,26 @@ app:
 
 Обе реализации проходят один и тот же набор тестов.
 
+### Интеграционные тесты Scrapper -> Kafka -> Bot
+
+Для проверки полного пути сообщения от Scrapper через Kafka до Bot запустите:
+
+```shell
+mvn test -pl bot -am -Dtest=ScrapperKafkaBotIntegrationTest
+```
+
+Тест поднимает Kafka через Testcontainers (`apache/kafka-native:4.1.1`), симулирует отправку уведомления от Scrapper и проверяет что Bot вызвал `TelegramUpdateHandler.sendLinkUpdate` с корректными данными.
+
+Для запуска всех тестов, связанных с Kafka интеграцией:
+
+```shell
+# Все Kafka-тесты в модуле Bot (consumer + интеграционный):
+mvn test -pl bot -am -Dtest=LinkUpdateConsumerTest,ScrapperKafkaBotIntegrationTest
+
+# Все Kafka-тесты в модуле Scrapper (KafkaNotificationSender + выбор механизма отправки нотификаций):
+mvn test -pl scrapper -am -Dtest=KafkaNotificationSenderTest,KafkaNotificationSenderIntegrationTest,NotificationSenderSelectionTest
+```
+
 ## Структура проекта
 
 ```
