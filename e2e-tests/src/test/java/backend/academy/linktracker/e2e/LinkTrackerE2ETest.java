@@ -287,8 +287,8 @@ public class LinkTrackerE2ETest {
                             .retrieve()
                             .body(String.class);
 
-                    // Scrapper обратился к GitHub API
-                    assertThat(requests).contains("/repos/user/repo");
+                    // Scrapper обратился к GitHub Issues API
+                    assertThat(requests).contains("/repos/user/repo/issues");
                     // Bot отправил сообщение в Telegram
                     assertThat(requests).contains("/sendMessage");
                 });
@@ -502,19 +502,24 @@ public class LinkTrackerE2ETest {
 
     /**
      * Двухэтапный сценарий GitHub API для теста обнаружения обновления.
-     * Этап 1: отдаёт pastDate -> Scrapper инициализирует baseline, уведомления нет.
-     * Этап 2: отдаёт futureDate -> Scrapper видит новую дату -> уведомляет Bot.
+     * <p>Этап 1: инициализация - GET /repos/{owner}/{repo} возвращает метаданные репозитория
+     * с датой в прошлом (pastDate). Scrapper сохраняет эту дату как baseline, уведомления нет
+     *
+     * <p>Этап 2: обнаружение обновления — GET /repos/{owner}/{repo}/issues возвращает
+     * новый Issue, созданный после baseline-даты (futureDate). Scrapper отправляет уведомление в Bot.
      */
     private void stubGitHubApiWithScenario(String pastDate, String futureDate) {
-        // Шаг 1: первый запрос от Scrapper -> отдаём старую дату, переключаем сценарий
-        String step1 = """
+        // Шаг 1: первый запрос к метаданным репозитория (инициализация baseline) -> отдаём старую дату, переключаем
+        // сценарий
+        // Scrapper вызывает GET /repos/{owner}/{repo} чтобы узнать updated_at
+        String repoMetaStub = """
             {
               "scenarioName": "github-update",
               "requiredScenarioState": "Started",
-              "newScenarioState": "UpdateAvailable",
+              "newScenarioState": "Initialized",
               "request": {
                 "method": "GET",
-                "urlPattern": "/repos/.*"
+                "urlPattern": "/repos/[^/]+/[^/]+$"
               },
               "response": {
                 "status": 200,
@@ -524,19 +529,21 @@ public class LinkTrackerE2ETest {
             }
             """.formatted(pastDate, pastDate);
 
-        // Шаг 2: все последующие запросы -> отдаём новую дату (Scrapper увидит обновление)
-        String step2 = """
+        // Шаг 2: запрос списка Issues после инициализации (все последующие запросы)
+        // Scrapper вызывает GET /repos/{owner}/{repo}/issues?since=...
+        // Возвращаем новый Issue с новой датой - это триггер для уведомления
+        String issuesStub = """
             {
               "scenarioName": "github-update",
-              "requiredScenarioState": "UpdateAvailable",
+              "requiredScenarioState": "Initialized",
               "request": {
                 "method": "GET",
-                "urlPattern": "/repos/.*"
+                "urlPattern": "/repos/[^/]+/[^/]+/issues.*"
               },
               "response": {
                 "status": 200,
                 "headers": { "Content-Type": "application/json" },
-                "body": "{\\"updated_at\\": \\"%s\\", \\"pushed_at\\": \\"%s\\"}"
+                "body": "[{\\"number\\": 1, \\"title\\": \\"New feature\\", \\"body\\": \\"Description\\", \\"created_at\\": \\"%s\\", \\"updated_at\\": \\"%s\\", \\"user\\": {\\"login\\": \\"alice\\"}, \\"pull_request\\": null}]"
               }
             }
             """.formatted(futureDate, futureDate);
@@ -545,7 +552,7 @@ public class LinkTrackerE2ETest {
                 .post()
                 .uri("/__admin/mappings")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(step1)
+                .body(repoMetaStub)
                 .retrieve()
                 .toBodilessEntity();
 
@@ -553,7 +560,7 @@ public class LinkTrackerE2ETest {
                 .post()
                 .uri("/__admin/mappings")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(step2)
+                .body(issuesStub)
                 .retrieve()
                 .toBodilessEntity();
     }

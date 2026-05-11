@@ -17,6 +17,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Бизнес-логика управления подписками на отслеживаемые ссылки
@@ -76,6 +77,7 @@ public class LinkService {
      * @throws ChatNotFoundException если чат не зарегистрирован
      * @throws LinkAlreadyTrackedException если чат уже подписан на этот URL
      */
+    @Transactional
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         assertChatExists(chatId);
 
@@ -104,6 +106,7 @@ public class LinkService {
      * @throws ChatNotFoundException если чат не зарегистрирован
      * @throws LinkNotFoundException если ссылка не найдена
      */
+    @Transactional
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         assertChatExists(chatId);
 

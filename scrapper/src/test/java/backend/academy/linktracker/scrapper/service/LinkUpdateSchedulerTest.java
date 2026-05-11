@@ -3,32 +3,26 @@ package backend.academy.linktracker.scrapper.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.client.BotClient;
-import backend.academy.linktracker.scrapper.client.GitHubClient;
-import backend.academy.linktracker.scrapper.client.GitHubRepoResponse;
-import backend.academy.linktracker.scrapper.client.StackOverflowClient;
-import backend.academy.linktracker.scrapper.client.StackOverflowResponse;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
-import backend.academy.linktracker.scrapper.model.Subscription;
-import backend.academy.linktracker.scrapper.model.TrackedUrl;
-import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
+import backend.academy.linktracker.scrapper.properties.ApplicationProperties;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
-import java.time.OffsetDateTime;
+import backend.academy.linktracker.scrapper.util.GitHubUrlParser;
 import java.util.List;
-import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -37,156 +31,170 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class LinkUpdateSchedulerTest {
 
     @Mock
-    SubscriptionRepository subscriptionRepository;
-
-    @Mock
     TrackedUrlRepository trackedUrlRepository;
 
     @Mock
-    GitHubClient gitHubClient;
+    SubscriptionRepository subscriptionRepository;
 
     @Mock
-    StackOverflowClient stackOverflowClient;
+    GitHubLinkChecker gitHubLinkChecker;
 
     @Mock
-    BotClient botClient;
+    StackOverflowLinkChecker stackOverflowLinkChecker;
 
     @Mock
-    StackoverflowProperties stackoverflowProperties;
+    NotificationSender notificationSender;
 
-    LinkUpdateScheduler scheduler;
+    @Mock
+    ApplicationProperties applicationProperties;
+
+    @Mock
+    ApplicationProperties.Scheduler scheduler;
+
+    @InjectMocks
+    LinkUpdateScheduler linkUpdateScheduler;
 
     private static final String GITHUB_URL = "https://github.com/user/repo";
     private static final String SO_URL = "https://stackoverflow.com/questions/12345/title";
-    private static final OffsetDateTime NOW = OffsetDateTime.now();
-    private static final OffsetDateTime PAST = NOW.minusDays(1);
 
     @BeforeEach
     void setUp() {
-        scheduler = new LinkUpdateScheduler(
-                subscriptionRepository,
-                trackedUrlRepository,
-                gitHubClient,
-                stackOverflowClient,
-                stackoverflowProperties,
-                botClient);
-        lenient().when(stackoverflowProperties.getKey()).thenReturn("test-key");
-        lenient().when(stackoverflowProperties.getAccessToken()).thenReturn("test-token");
+        when(applicationProperties.getScheduler()).thenReturn(scheduler);
+        when(scheduler.getBatchSize()).thenReturn(100);
+        when(scheduler.getThreadCount()).thenReturn(1);
+
+        linkUpdateScheduler.initExecutor();
     }
 
-    /** Создаёт TrackedUrl с заданной датой (null = первый запуск) */
-    private TrackedUrl trackedUrl(String url, OffsetDateTime date) {
-        return new TrackedUrl(1L, url, date);
-    }
-
-    /** Создаёт подписку для чата */
-    private Subscription subscription(long chatId, String url, OffsetDateTime date) {
-        return new Subscription(10L, chatId, trackedUrl(url, date), List.of());
+    @AfterEach
+    void tearDown() {
+        linkUpdateScheduler.shutdownExecutor();
     }
 
     @Test
-    void checkUpdates_firstRun_storesDateWithoutNotifying() {
-        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
-        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
-        when(trackedUrlRepository.findByUrl(GITHUB_URL))
-                .thenReturn(Optional.of(trackedUrl(GITHUB_URL, null))); // lastUpdatedAt == null
-        when(gitHubClient.getRepository("user", "repo")).thenReturn(new GitHubRepoResponse(NOW, NOW));
-
-        scheduler.checkUpdates();
-
-        verify(trackedUrlRepository).updateLastUpdated(GITHUB_URL, NOW);
-        verifyNoInteractions(botClient);
-    }
-
-    @Test
-    void checkUpdates_noUpdate_doesNotNotify() {
-        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
-        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
-        when(trackedUrlRepository.findByUrl(GITHUB_URL)).thenReturn(Optional.of(trackedUrl(GITHUB_URL, PAST)));
-        when(gitHubClient.getRepository("user", "repo")).thenReturn(new GitHubRepoResponse(PAST, PAST));
-
-        scheduler.checkUpdates();
-
-        verifyNoInteractions(botClient);
-        verify(trackedUrlRepository, never()).updateLastUpdated(anyString(), any());
-    }
-
-    @Test
-    void checkUpdates_updateDetected_notifiesAllSubscribers() {
-        // Два чата подписаны на один URL
-        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
-        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
-        when(trackedUrlRepository.findByUrl(GITHUB_URL)).thenReturn(Optional.of(trackedUrl(GITHUB_URL, PAST)));
-        when(gitHubClient.getRepository("user", "repo")).thenReturn(new GitHubRepoResponse(NOW, NOW));
-        when(subscriptionRepository.findAllByUrl(GITHUB_URL))
-                .thenReturn(List.of(subscription(1L, GITHUB_URL, PAST), subscription(2L, GITHUB_URL, PAST)));
-
-        scheduler.checkUpdates();
-
-        // Один запрос в Bot со списком обоих чатов
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient, times(1)).sendUpdate(captor.capture());
-        assertThat(captor.getValue().tgChatIds()).containsExactlyInAnyOrder(1L, 2L);
-    }
-
-    @Test
-    void checkUpdates_updateDetected_onlySubscribedChatsInList() {
-        // Чат 3 существует, но не подписан на GITHUB_URL — его не должно быть в уведомлении
-        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
-        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
-        when(trackedUrlRepository.findByUrl(GITHUB_URL)).thenReturn(Optional.of(trackedUrl(GITHUB_URL, PAST)));
-        when(gitHubClient.getRepository("user", "repo")).thenReturn(new GitHubRepoResponse(NOW, NOW));
-        when(subscriptionRepository.findAllByUrl(GITHUB_URL))
-                .thenReturn(List.of(subscription(1L, GITHUB_URL, PAST))); // только чат 1
-
-        scheduler.checkUpdates();
-
-        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
-        verify(botClient).sendUpdate(captor.capture());
-        assertThat(captor.getValue().tgChatIds()).containsExactly(1L).doesNotContain(3L);
-    }
-
-    @Test
-    void checkUpdates_apiError_continuesWithOtherUrls() {
-        String otherUrl = "https://github.com/other/repo";
-        when(trackedUrlRepository.countAllUrls()).thenReturn(2L);
-        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL, otherUrl));
-
-        // GITHUB_URL падает с ошибкой
-        when(gitHubClient.getRepository("user", "repo")).thenThrow(new RuntimeException("Connection refused"));
-
-        // otherUrl обрабатывается успешно
-        when(trackedUrlRepository.findByUrl(otherUrl)).thenReturn(Optional.of(trackedUrl(otherUrl, PAST)));
-        when(gitHubClient.getRepository("other", "repo")).thenReturn(new GitHubRepoResponse(NOW, NOW));
-        when(subscriptionRepository.findAllByUrl(otherUrl)).thenReturn(List.of(subscription(1L, otherUrl, PAST)));
-
-        // Планировщик не падает, второй URL обработан
-        scheduler.checkUpdates();
-
-        verify(botClient, times(1)).sendUpdate(any());
-    }
-
-    @Test
-    void checkUpdates_noUrls_noApiCalls() {
+    void noUrls_neitherCheckerCalled() {
         when(trackedUrlRepository.countAllUrls()).thenReturn(0L);
 
-        scheduler.checkUpdates();
+        linkUpdateScheduler.checkUpdates();
 
-        verifyNoInteractions(gitHubClient, stackOverflowClient, botClient);
+        verify(gitHubLinkChecker, never()).check(any(), any());
+        verify(stackOverflowLinkChecker, never()).check(any(), anyLong());
     }
 
     @Test
-    void checkUpdates_stackOverflowUrl_notifiesOnUpdate() {
+    void githubUrl_delegatesToGitHubChecker() {
+        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
+
+        linkUpdateScheduler.checkUpdates();
+
+        verify(gitHubLinkChecker).check(any(), any(GitHubUrlParser.RepoCoordinates.class));
+        verify(stackOverflowLinkChecker, never()).check(any(), anyLong());
+    }
+
+    @Test
+    void stackoverflowUrl_delegatesToStackOverflowChecker() {
         when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
         when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(SO_URL));
-        when(trackedUrlRepository.findByUrl(SO_URL)).thenReturn(Optional.of(trackedUrl(SO_URL, PAST)));
-        when(stackOverflowClient.getQuestion(anyString(), anyString(), anyString(), anyString()))
-                .thenReturn(new StackOverflowResponse(
-                        List.of(new StackOverflowResponse.QuestionResponse(12345L, "Question", NOW))));
-        when(subscriptionRepository.findAllByUrl(SO_URL)).thenReturn(List.of(subscription(1L, SO_URL, PAST)));
 
-        scheduler.checkUpdates();
+        linkUpdateScheduler.checkUpdates();
 
-        verify(botClient).sendUpdate(any());
+        verify(stackOverflowLinkChecker).check(any(), anyLong());
+        verify(gitHubLinkChecker, never()).check(any(), any());
+    }
+
+    @Test
+    void errorInOneUrl_otherUrlsStillProcessed() {
+        when(trackedUrlRepository.countAllUrls()).thenReturn(2L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL, SO_URL));
+
+        // GitHub чекер кидает исключение - SO чекер всё равно должен вызваться
+        doThrow(new RuntimeException("GitHub down")).when(gitHubLinkChecker).check(any(), any());
+
+        // Планировщик не должен пробросить исключение наружу
+        linkUpdateScheduler.checkUpdates();
+
+        verify(stackOverflowLinkChecker).check(any(), anyLong());
+    }
+
+    @Test
+    void batchProcessing_multipleBatches_allUrlsProcessed() {
+        when(trackedUrlRepository.countAllUrls()).thenReturn(3L);
+        // Первый батч - 2 URL, второй - 1 URL
+        when(scheduler.getBatchSize()).thenReturn(2);
+        when(trackedUrlRepository.findAllUrlsPaged(2, 0))
+                .thenReturn(List.of("https://github.com/a/a", "https://github.com/b/b"));
+        when(trackedUrlRepository.findAllUrlsPaged(2, 2))
+                .thenReturn(List.of("https://stackoverflow.com/questions/1/q"));
+
+        linkUpdateScheduler.checkUpdates();
+
+        // 2 GitHub + 1 SO = 3 вызова чекеров суммарно
+        verify(gitHubLinkChecker, times(2)).check(any(), any());
+        verify(stackOverflowLinkChecker, times(1)).check(any(), anyLong());
+    }
+
+    @Test
+    void failedUrl_subscribersReceiveErrorNotification() {
+        when(trackedUrlRepository.countAllUrls()).thenReturn(1L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL));
+
+        // GitHub чекер падает - URL считается недоступным
+        doThrow(new RuntimeException("timeout")).when(gitHubLinkChecker).check(any(), any());
+
+        // Один подписчик
+        when(subscriptionRepository.findAllByUrl(GITHUB_URL))
+                .thenReturn(List.of(new backend.academy.linktracker.scrapper.model.Subscription(
+                        1L,
+                        42L,
+                        new backend.academy.linktracker.scrapper.model.TrackedUrl(1L, GITHUB_URL, null),
+                        List.of())));
+
+        linkUpdateScheduler.checkUpdates();
+
+        // Подписчик должен получить уведомление об ошибке
+        ArgumentCaptor<LinkUpdate> captor = ArgumentCaptor.forClass(LinkUpdate.class);
+        verify(notificationSender).sendUpdate(captor.capture());
+        assertThat(captor.getValue().tgChatIds()).containsExactly(42L);
+        assertThat(captor.getValue().description()).contains("Не удалось проверить");
+    }
+
+    @Test
+    void parallelProcessing_allUrlsProcessedWithMultipleThreads() {
+        // Настраиваем 2 потока
+        linkUpdateScheduler.shutdownExecutor();
+        when(scheduler.getThreadCount()).thenReturn(2);
+        linkUpdateScheduler.initExecutor();
+
+        when(trackedUrlRepository.countAllUrls()).thenReturn(4L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt()))
+                .thenReturn(List.of(
+                        "https://github.com/a/a",
+                        "https://github.com/b/b",
+                        "https://github.com/c/c",
+                        "https://github.com/d/d"));
+
+        linkUpdateScheduler.checkUpdates();
+
+        // Все 4 URL должны быть обработаны независимо от количества потоков
+        verify(gitHubLinkChecker, times(4)).check(any(), any());
+    }
+
+    @Test
+    void parallelProcessing_errorInOneThread_otherThreadsContinue() {
+        linkUpdateScheduler.shutdownExecutor();
+        when(scheduler.getThreadCount()).thenReturn(2);
+        linkUpdateScheduler.initExecutor();
+
+        when(trackedUrlRepository.countAllUrls()).thenReturn(2L);
+        when(trackedUrlRepository.findAllUrlsPaged(anyInt(), anyInt())).thenReturn(List.of(GITHUB_URL, SO_URL));
+
+        // Первый чекер падает
+        doThrow(new RuntimeException("API down")).when(gitHubLinkChecker).check(any(), any());
+
+        linkUpdateScheduler.checkUpdates();
+
+        // SO обработан несмотря на ошибку в параллельном потоке
+        verify(stackOverflowLinkChecker, atLeastOnce()).check(any(), anyLong());
     }
 }
