@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.repository;
 
-import backend.academy.linktracker.scrapper.entity.Subscription;
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.Subscription;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +39,16 @@ public interface SubscriptionRepository {
      * @return список подписок, пустой если чат ничего не отслеживает
      */
     List<Subscription> findAllByChatId(long chatId);
+
+    /**
+     * Возвращает все подписки чата, содержащие указанный тег.
+     * Используется для фильтрации списка отслеживаемых ссылок пользователя.
+     *
+     * @param chatId идентификатор чата
+     * @param tag    тег для фильтрации (регистрозависимый)
+     * @return список подписок, пустой если чат ничего не отслеживает
+     */
+    List<Subscription> findAllByChatIdAndTag(long chatId, String tag);
 
     /**
      * Возвращает все подписки на данный URL по всем чатам

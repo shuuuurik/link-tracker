@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.repository;
 
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +14,24 @@ public interface TrackedUrlRepository {
      * @return список уникальных URL-строк
      */
     List<String> findAllUrls();
+
+    /**
+     * Возвращает порцию уникальных URL-строк для постраничной обработки.
+     * Используется планировщиком для предотвращения перегрузки памяти при большом количестве ссылок.
+     *
+     * @param limit  максимальное количество записей в выборке (размер страницы)
+     * @param offset количество записей, которые нужно пропустить (смещение от начала)
+     * @return список уникальных URL-строк для текущей страницы
+     */
+    List<String> findAllUrlsPaged(int limit, int offset);
+
+    /**
+     * Возвращает общее количество уникальных URL в системе.
+     * Используется для вычисления общего количества страниц при пагинации.
+     *
+     * @return общее количество записей
+     */
+    long countAllUrls();
 
     /**
      * Находит запись по URL

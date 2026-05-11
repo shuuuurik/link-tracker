@@ -37,7 +37,7 @@ public class ListCommandTest {
 
     @Test
     void noLinks_returnsEmptyMessage() {
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(List.of(), 0));
+        when(scrapperClient.getLinks(1L, null)).thenReturn(new ListLinksResponse(List.of(), 0));
 
         String response = listCommand.handle(buildUpdate(1L, "/list"));
 
@@ -48,7 +48,7 @@ public class ListCommandTest {
     void withLinks_returnsFormattedList() {
         List<LinkResponse> links =
                 List.of(new LinkResponse(1L, URI.create("https://github.com/user/repo"), List.of("work")));
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(links, 1));
+        when(scrapperClient.getLinks(1L, null)).thenReturn(new ListLinksResponse(links, 1));
 
         String response = listCommand.handle(buildUpdate(1L, "/list"));
 
@@ -60,7 +60,7 @@ public class ListCommandTest {
         List<LinkResponse> links = List.of(
                 new LinkResponse(1L, URI.create("https://github.com/a/a"), List.of("work")),
                 new LinkResponse(2L, URI.create("https://github.com/b/b"), List.of("hobby")));
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(links, 2));
+        when(scrapperClient.getLinks(1L, "work")).thenReturn(new ListLinksResponse(List.of(links.getFirst()), 1));
 
         String response = listCommand.handle(buildUpdate(1L, "/list work"));
 
@@ -72,7 +72,7 @@ public class ListCommandTest {
     void tagFilterNoMatches_returnsNoLinksMessage() {
         List<LinkResponse> links =
                 List.of(new LinkResponse(1L, URI.create("https://github.com/a/a"), List.of("hobby")));
-        when(scrapperClient.getLinks(1L)).thenReturn(new ListLinksResponse(links, 1));
+        when(scrapperClient.getLinks(1L, "work")).thenReturn(new ListLinksResponse(List.of(), 0));
 
         String response = listCommand.handle(buildUpdate(1L, "/list work"));
 

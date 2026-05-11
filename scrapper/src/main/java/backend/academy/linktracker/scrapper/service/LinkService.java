@@ -4,11 +4,11 @@ import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.entity.Subscription;
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
 import backend.academy.linktracker.scrapper.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.exception.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exception.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.model.Subscription;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TgChatRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
@@ -45,6 +45,23 @@ public class LinkService {
         assertChatExists(chatId);
 
         List<LinkResponse> links = subscriptionRepository.findAllByChatId(chatId).stream()
+                .map(this::toResponse)
+                .toList();
+        return ListLinksResponse.builder().links(links).size(links.size()).build();
+    }
+
+    /**
+     * Возвращает список всех подписок чата, отфильтрованных по переданному тегу
+     *
+     * @param chatId идентификатор чата
+     * @param tag тег для фильтрации
+     * @return объект с массивом ссылок и их количеством
+     * @throws ChatNotFoundException если чат не зарегистрирован
+     */
+    public ListLinksResponse getLinks(long chatId, String tag) {
+        assertChatExists(chatId);
+
+        List<LinkResponse> links = subscriptionRepository.findAllByChatIdAndTag(chatId, tag).stream()
                 .map(this::toResponse)
                 .toList();
         return ListLinksResponse.builder().links(links).size(links.size()).build();

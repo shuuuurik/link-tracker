@@ -1,16 +1,15 @@
-package backend.academy.linktracker.scrapper;
+package backend.academy.linktracker.scrapper.api;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.scrapper.TestJacksonConfig;
+import backend.academy.linktracker.scrapper.TestcontainersConfiguration;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.repository.InMemorySubscriptionRepository;
-import backend.academy.linktracker.scrapper.repository.InMemoryTgChatRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,37 +19,21 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.wiremock.spring.EnableWireMock;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Интеграционные тесты HTTP-слоя в Scrapper сервисе */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, TestJacksonConfig.class})
 @ActiveProfiles("test")
-@EnableWireMock
-public class ScrapperApiIntegrationTest {
+@Transactional
+public abstract class AbstractApiIntegrationTest {
 
     @Autowired
     MockMvc mockMvc;
 
     @Autowired
     ObjectMapper objectMapper;
-
-    @Autowired
-    InMemoryTgChatRepository chatRepository;
-
-    @Autowired
-    InMemorySubscriptionRepository subscriptionRepository;
-
-    @Autowired
-    InMemorySubscriptionRepository linkRepository;
-
-    @BeforeEach
-    void setUp() {
-        chatRepository.clear();
-        subscriptionRepository.clear();
-        linkRepository.clear();
-    }
 
     // Тест 3.1: Добавление и получение ссылки
     @Test
@@ -164,14 +147,14 @@ public class ScrapperApiIntegrationTest {
     // Тест 3.6: Удаление несуществующего чата
     @Test
     void testDeleteNonExistentChat_returns404() throws Exception {
-        // Чат не зарегистрирован — удаление должно вернуть 404
+        // Чат не зарегистрирован - удаление должно вернуть 404
         mockMvc.perform(MockMvcRequestBuilders.delete("/tg-chat/1")).andExpect(status().isNotFound());
     }
 
     @Test
     void registerChat_duplicate_returns409() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.post("/tg-chat/1")).andExpect(status().isOk());
-        // Повторная регистрация — ChatAlreadyExistsException → 409
+        // Повторная регистрация - ChatAlreadyExistsException -> 409
         mockMvc.perform(MockMvcRequestBuilders.post("/tg-chat/1")).andExpect(status().isConflict());
     }
 

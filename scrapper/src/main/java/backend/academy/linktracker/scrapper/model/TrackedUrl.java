@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.entity;
+package backend.academy.linktracker.scrapper.model;
 
 import java.time.OffsetDateTime;
 import lombok.Builder;

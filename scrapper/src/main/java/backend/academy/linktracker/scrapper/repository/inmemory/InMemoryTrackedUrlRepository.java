@@ -1,6 +1,7 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.repository.inmemory;
 
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
+import backend.academy.linktracker.scrapper.repository.TrackedUrlRepository;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,10 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.stereotype.Repository;
 
 /** In-memory реализация {@link TrackedUrlRepository} */
-@Repository
 public class InMemoryTrackedUrlRepository implements TrackedUrlRepository {
 
     private final Map<String, TrackedUrl> storage = new ConcurrentHashMap<>();
@@ -20,6 +19,16 @@ public class InMemoryTrackedUrlRepository implements TrackedUrlRepository {
     @Override
     public List<String> findAllUrls() {
         return new ArrayList<>(storage.keySet());
+    }
+
+    @Override
+    public List<String> findAllUrlsPaged(int limit, int offset) {
+        throw new UnsupportedOperationException("Not supported");
+    }
+
+    @Override
+    public long countAllUrls() {
+        throw new UnsupportedOperationException("Not supported");
     }
 
     @Override
