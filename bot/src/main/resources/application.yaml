@@ -13,3 +13,6 @@ app:
     token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
     update-listener-sleep: 1s
     debug: false
+
+  scrapper:
+    base-url: http://localhost:8081
