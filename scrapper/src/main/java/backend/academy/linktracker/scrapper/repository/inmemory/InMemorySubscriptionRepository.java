@@ -1,7 +1,8 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.repository.inmemory;
 
-import backend.academy.linktracker.scrapper.entity.Subscription;
-import backend.academy.linktracker.scrapper.entity.TrackedUrl;
+import backend.academy.linktracker.scrapper.model.Subscription;
+import backend.academy.linktracker.scrapper.model.TrackedUrl;
+import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -9,10 +10,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.stereotype.Repository;
 
 /** In-memory реализация {@link SubscriptionRepository} */
-@Repository
 public class InMemorySubscriptionRepository implements SubscriptionRepository {
 
     /** Основной индекс: chatId -> список подписок этого чата */
@@ -45,6 +44,11 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     public List<Subscription> findAllByChatId(long chatId) {
         List<Subscription> subs = byChatId.get(chatId);
         return subs != null ? List.copyOf(subs) : Collections.emptyList();
+    }
+
+    @Override
+    public List<Subscription> findAllByChatIdAndTag(long chatId, String tag) {
+        throw new UnsupportedOperationException("Not supported");
     }
 
     @Override

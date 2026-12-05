@@ -65,6 +65,12 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Фильтр по тегу. Если не указан — возвращаются все ссылки
       responses:
         '200':
           description: Ссылки успешно получены

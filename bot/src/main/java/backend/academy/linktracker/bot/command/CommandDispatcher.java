@@ -34,24 +34,26 @@ public class CommandDispatcher {
         if (update.message() == null) return "";
 
         final long chatId = update.message().chat().id();
-        final String text = update.message().text() != null ? update.message().text() : "";
+        final String normalizedText =
+                update.message().text() != null ? update.message().text().trim().toLowerCase() : "";
         final UserSession session = sessionManager.getOrCreate(chatId);
 
         log.atInfo()
                 .addKeyValue("chatId", chatId)
                 .addKeyValue("state", session.getState())
-                .addKeyValue("text", text)
+                .addKeyValue("text", normalizedText)
                 .log("Dispatching message");
 
         // Если пользователь в процессе диалога
         if (session.getState() != UserState.DEFAULT) {
-            final boolean isInterruptingCommand = text.startsWith("/") && !DIALOGUE_PASSTHROUGH.contains(text);
+            final boolean isInterruptingCommand =
+                    normalizedText.startsWith("/") && !DIALOGUE_PASSTHROUGH.contains(normalizedText);
 
             if (isInterruptingCommand) {
                 // Любая новая команда прерывает текущий диалог
                 log.atInfo()
                         .addKeyValue("chatId", chatId)
-                        .addKeyValue("command", text)
+                        .addKeyValue("command", normalizedText)
                         .log("Command interrupted active dialogue");
                 sessionManager.reset(chatId);
                 // После сброса обрабатываем как обычную команду
@@ -62,7 +64,7 @@ public class CommandDispatcher {
         }
 
         // Стандартная маршрутизация по тексту команды
-        final String commandKey = text.split(" ")[0];
+        final String commandKey = normalizedText.split(" ")[0];
         return commandMap.getOrDefault(commandKey, unknownCommand).handle(update);
     }
 }

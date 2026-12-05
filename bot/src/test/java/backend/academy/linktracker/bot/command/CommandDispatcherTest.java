@@ -19,6 +19,8 @@ import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,8 +44,6 @@ public class CommandDispatcherTest {
 
     @BeforeEach
     void setUp() {
-        //        when(startCommand.command()).thenReturn("/start");
-
         dispatcher = new CommandDispatcher(Map.of("/start", startCommand), unknownCommand, sessionManager);
     }
 
@@ -121,5 +121,46 @@ public class CommandDispatcherTest {
         verify(trackCommand).handleDialogue(any(), any());
         verifyNoInteractions(startCommand);
         assertThat(result).isEqualTo("Cancelled");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/START", "/Start", "/sTaRt", "  /Start  "})
+    void commandDispatch_caseInsensitive(String input) {
+        when(startCommand.handle(any())).thenReturn("Welcome!");
+
+        String result = dispatcher.dispatch(buildUpdate(CHAT_ID, input));
+
+        assertThat(result).isEqualTo("Welcome!");
+        verify(startCommand).handle(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/CANCEL", "/Cancel", "/cAnCeL"})
+    void cancelUpperCase_duringDialogue_passedToActiveCommand(String cancelInput) {
+        UserSession session = sessionManager.getOrCreate(CHAT_ID);
+        session.setState(UserState.WAITING_URL);
+        session.setActiveCommand(trackCommand);
+        when(trackCommand.handleDialogue(any(), any())).thenReturn("Cancelled");
+
+        String result = dispatcher.dispatch(buildUpdate(CHAT_ID, cancelInput));
+
+        // /CANCEL не прерывает диалог — передаётся активной команде
+        verify(trackCommand).handleDialogue(any(), any());
+        verifyNoInteractions(startCommand, unknownCommand);
+        assertThat(result).isEqualTo("Cancelled");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/SKIP", "/Skip", "/sKiP"})
+    void skipUpperCase_duringDialogue_passedToActiveCommand(String skipInput) {
+        UserSession session = sessionManager.getOrCreate(CHAT_ID);
+        session.setState(UserState.WAITING_TAGS);
+        session.setActiveCommand(trackCommand);
+        when(trackCommand.handleDialogue(any(), any())).thenReturn("Skipped");
+
+        String result = dispatcher.dispatch(buildUpdate(CHAT_ID, skipInput));
+
+        verify(trackCommand).handleDialogue(any(), any());
+        assertThat(result).isEqualTo("Skipped");
     }
 }

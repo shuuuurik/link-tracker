@@ -70,7 +70,8 @@ public class TrackCommand implements DialogueCommand {
 
     /** Шаг 1: получаем и валидируем URL от пользователя */
     private String processUrlStep(long chatId, String url, UserSession session) {
-        if ("/cancel".equals(url)) {
+        final String normalized = url.trim().toLowerCase();
+        if ("/cancel".equals(normalized)) {
             sessionManager.reset(chatId);
             return "Добавление ссылки отменено.";
         }
@@ -87,13 +88,14 @@ public class TrackCommand implements DialogueCommand {
 
     /** Шаг 2: получаем теги и сохраняем ссылку через Scrapper */
     private String processTagsStep(long chatId, String input, UserSession session) {
-        if ("/cancel".equals(input)) {
+        final String normalized = input.trim().toLowerCase();
+        if ("/cancel".equals(normalized)) {
             sessionManager.reset(chatId);
             return "Добавление ссылки отменено.";
         }
 
         List<String> tags = List.of();
-        if (!"/skip".equals(input)) {
+        if (!"/skip".equals(normalized)) {
             tags = Arrays.stream(input.split(","))
                     .map(String::trim)
                     .filter(t -> !t.isEmpty())

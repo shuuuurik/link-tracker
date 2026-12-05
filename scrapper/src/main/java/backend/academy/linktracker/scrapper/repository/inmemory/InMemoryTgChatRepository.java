@@ -1,11 +1,10 @@
-package backend.academy.linktracker.scrapper.repository;
+package backend.academy.linktracker.scrapper.repository.inmemory;
 
+import backend.academy.linktracker.scrapper.repository.TgChatRepository;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Repository;
 
 /** In-memory реализация {@link TgChatRepository} */
-@Repository
 public class InMemoryTgChatRepository implements TgChatRepository {
 
     private final Set<Long> chats = ConcurrentHashMap.newKeySet();

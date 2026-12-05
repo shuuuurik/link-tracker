@@ -4,7 +4,6 @@ import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.dto.LinkResponse;
 import backend.academy.linktracker.bot.dto.ListLinksResponse;
 import com.pengrad.telegrambot.model.Update;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,25 +30,14 @@ public class ListCommand implements Command {
         String tagFilter = parts.length > 1 ? parts[1].trim() : null;
 
         try {
-            ListLinksResponse response = scrapperClient.getLinks(chatId);
+            ListLinksResponse response = scrapperClient.getLinks(chatId, tagFilter);
+
             if (response == null || response.links() == null || response.links().isEmpty()) {
-                return "Список отслеживаемых ссылок пуст.";
-            }
-
-            List<LinkResponse> links = response.links();
-            if (tagFilter != null) {
-                final String tag = tagFilter;
-                links = links.stream()
-                        .filter(l -> l.tags() != null && l.tags().contains(tag))
-                        .toList();
-            }
-
-            if (links.isEmpty()) {
-                return "Нет ссылок с тегом: " + tagFilter;
+                return tagFilter != null ? "Нет ссылок с тегом: " + tagFilter : "Список отслеживаемых ссылок пуст.";
             }
 
             StringBuilder sb = new StringBuilder("Отслеживаемые ссылки:\n");
-            for (LinkResponse link : links) {
+            for (LinkResponse link : response.links()) {
                 sb.append("- ").append(link.url());
                 if (link.tags() != null && !link.tags().isEmpty()) {
                     sb.append(" [").append(String.join(", ", link.tags())).append("]");

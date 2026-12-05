@@ -21,6 +21,8 @@ import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.client.HttpClientErrorException;
@@ -145,5 +147,43 @@ public class TrackCommandTest {
         String response = trackCommand.handleDialogue(buildUpdate(CHAT_ID, "/skip"), session);
 
         assertThat(response).contains("уже отслеживается");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/CANCEL", "/Cancel", "/cAnCeL"})
+    void cancelCaseInsensitive_atUrlStep_resetsSession(String cancelInput) {
+        trackCommand.handle(buildUpdate(CHAT_ID, "/track"));
+        UserSession session = sessionManager.getOrCreate(CHAT_ID);
+
+        String response = trackCommand.handleDialogue(buildUpdate(CHAT_ID, cancelInput), session);
+
+        assertThat(response).contains("отменено");
+        assertThat(sessionManager.getOrCreate(CHAT_ID).getState()).isEqualTo(UserState.DEFAULT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/SKIP", "/Skip", "/sKiP"})
+    void skipCaseInsensitive_savesLinkWithEmptyTags(String skipInput) {
+        trackCommand.handle(buildUpdate(CHAT_ID, "/track"));
+        UserSession session = sessionManager.getOrCreate(CHAT_ID);
+        trackCommand.handleDialogue(buildUpdate(CHAT_ID, "https://github.com/user/repo"), session);
+        when(scrapperClient.addLink(eq(CHAT_ID), any()))
+                .thenReturn(new LinkResponse(1L, URI.create("https://github.com/user/repo"), List.of()));
+
+        String response = trackCommand.handleDialogue(buildUpdate(CHAT_ID, skipInput), session);
+
+        assertThat(response).contains("Ссылка добавлена");
+    }
+
+    @Test
+    void url_preservesOriginalCase() {
+        trackCommand.handle(buildUpdate(CHAT_ID, "/track"));
+        UserSession session = sessionManager.getOrCreate(CHAT_ID);
+
+        // URL с заглавными буквами в пути
+        trackCommand.handleDialogue(buildUpdate(CHAT_ID, "https://github.com/User/Repo"), session);
+
+        // Сохранился оригинальный URL, не lowercased
+        assertThat(session.getPendingUrl()).isEqualTo("https://github.com/User/Repo");
     }
 }
