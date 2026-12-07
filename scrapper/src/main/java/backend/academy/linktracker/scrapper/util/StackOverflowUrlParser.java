@@ -3,13 +3,14 @@ package backend.academy.linktracker.scrapper.util;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.experimental.UtilityClass;
 
 /**
  * Утилита для разбора StackOverflow URL и извлечения id вопроса.
  * Поддерживает формат: {@code https://stackoverflow.com/questions/{id}/...}
  */
-public final class StackOverflowUrlParser {
-    private StackOverflowUrlParser() {}
+@UtilityClass
+public class StackOverflowUrlParser {
 
     /** Паттерн для извлечения числового id вопроса из URL */
     private static final Pattern PATTERN = Pattern.compile("https?://stackoverflow\\.com/questions/(\\d+)(?:/.*)?$");

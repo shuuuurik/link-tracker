@@ -5,10 +5,12 @@ import backend.academy.linktracker.bot.dto.LinkResponse;
 import backend.academy.linktracker.bot.dto.ListLinksResponse;
 import com.pengrad.telegrambot.model.Update;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ListCommand implements Command {
 
     private final ScrapperClient scrapperClient;
@@ -47,6 +49,11 @@ public class ListCommand implements Command {
             return sb.toString();
 
         } catch (Exception e) {
+            log.atError()
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("errorType", e.getClass().getSimpleName())
+                    .addKeyValue("error", e.getMessage())
+                    .log("Failed to get links list");
             return "Не удалось получить список ссылок.";
         }
     }

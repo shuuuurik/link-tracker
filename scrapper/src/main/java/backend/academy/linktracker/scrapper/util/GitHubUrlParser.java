@@ -3,13 +3,14 @@ package backend.academy.linktracker.scrapper.util;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.experimental.UtilityClass;
 
 /**
  * Утилита для разбора GitHub URL и извлечения параметров репозитория.
  * Поддерживает формат: {@code https://github.com/{owner}/{repo}}
  */
-public final class GitHubUrlParser {
-    private GitHubUrlParser() {}
+@UtilityClass
+public class GitHubUrlParser {
 
     /** Паттерн для извлечения owner и repo из URL */
     private static final Pattern PATTERN =

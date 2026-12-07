@@ -21,6 +21,10 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
 
+    /**
+     * Базовый SELECT для всех запросов подписок.
+     * Алиасы колонок обязательны - на них опирается {@link #EXTRACTOR}.
+     */
     private static final String SELECT_BASE = """
         SELECT s.id AS subscription_id, s.chat_id, l.id AS link_id, l.url, l.last_updated_at, st.tag
         FROM subscriptions s
@@ -117,11 +121,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             return findAllByChatId(chatId);
         }
 
-        String sql = """
-            SELECT s.id, s.chat_id, l.id AS link_id, l.url, l.last_updated_at, st.tag
-            FROM subscriptions s
-            JOIN links l ON l.id = s.link_id
-            LEFT JOIN subscription_tags st ON st.subscription_id = s.id
+        String sql = SELECT_BASE + """
             WHERE s.chat_id = ?
               AND s.id IN (
                   SELECT subscription_id
