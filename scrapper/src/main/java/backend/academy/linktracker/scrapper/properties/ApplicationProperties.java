@@ -52,4 +52,6 @@ public class ApplicationProperties {
     }
 
     private AccessType accessType;
+
+    private NotificationTransport notificationTransport;
 }

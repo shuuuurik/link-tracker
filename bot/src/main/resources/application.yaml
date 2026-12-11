@@ -1,11 +1,23 @@
 server:
-  port: 8080
+  port: ${BOT_SERVICE_PORT:8080}
 
 spring:
   application:
     name: bot
   config:
     import: optional:file:.env[.properties]
+
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:39092,localhost:49092
+    consumer:
+      properties:
+        # Отключаем автоматический коммит оффсетов — подтверждаем вручную
+        enable.auto.commit: false
+        # При первом старте или сбросе оффсета — читать с самого начала топика,
+        # чтобы не пропустить уведомления, отправленные пока Bot был недоступен.
+        auto.offset.reset: earliest
+        # Читать только подтверждённые (committed) сообщения.
+        isolation.level: read_committed
 
 app:
   telegram:
@@ -15,7 +27,22 @@ app:
     debug: false
 
   scrapper:
-    base-url: http://localhost:8081
+    base-url: http://localhost:${SCRAPPER_SERVICE_PORT:8081}
+
+  kafka:
+    # Имя топика — должно совпадать с настройкой Scrapper
+    notifications-topic: link-updates
+    # Dead Letter Queue — сюда попадают сообщения, которые не удалось обработать:
+    # битый JSON, невалидные данные, бизнес-ошибки после исчерпания retry
+    dlq-topic: link-updates-dlq
+    # Consumer group — все экземпляры Bot с одинаковым group-id делят партиции между собой.
+    group-id: bot-consumers
+    # Каждый поток читает свою партицию — максимальный параллелизм.
+    concurrency: 3
+    # При бизнес-ошибке (например, Telegram API недоступен) — 3 повторные попытки
+    # с паузой 1 секунда. После исчерпания -> DLQ.
+    retry-attempts: 3
+    retry-backoff: 1s
 
 logging:
   pattern:
